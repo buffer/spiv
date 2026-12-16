@@ -1,2 +1,4 @@
+exclude = ["docs"]
+
 [format]
 line-ending = "lf"
