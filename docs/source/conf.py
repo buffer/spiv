@@ -41,7 +41,7 @@ master_doc = 'index'
 
 # General information about the project.
 project = u'spiv'
-copyright = u'2026, Angelo Dell\'Aera'
+copyright = u'2019, Area 1 Security (originally STPyV8); 2026, Angelo Dell\'Aera'
 
 # The version info for the project you're documenting, acts as replacement for
 # |version| and |release|, also used in various other places throughout the
@@ -185,7 +185,7 @@ htmlhelp_basename = 'spivdoc'
 # (source start file, target name, title, author, documentclass [howto/manual]).
 latex_documents = [
   ('index', 'spiv.tex', u'spiv Documentation',
-   u'Angelo Dell\'Aera', 'manual'),
+   u'Angelo Dell\'Aera (fork of STPyV8, originally by Area 1 Security)', 'manual'),
 ]
 
 # The name of an image file (relative to this directory) to place at the top of
@@ -218,7 +218,7 @@ latex_documents = [
 # (source start file, name, description, authors, manual section).
 man_pages = [
     ('index', 'spiv', u'spiv Documentation',
-     [u'Angelo Dell\'Aera'], 1)
+     [u'Angelo Dell\'Aera', u'Area 1 Security'], 1)
 ]
 
 intersphinx_mapping = {'python': ('http://docs.python.org/3.7', None)}

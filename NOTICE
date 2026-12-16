@@ -1,0 +1,8 @@
+spiv
+Copyright 2026 Angelo Dell'Aera
+
+This product is a fork of STPyV8 (https://github.com/cloudflare/stpyv8),
+originally developed at Area 1 Security and later Cloudflare, Inc.
+STPyV8 is itself derived from PyV8 by Flier Lu.
+
+This product includes Google V8 (BSD 3-Clause) and its bundled dependencies.
