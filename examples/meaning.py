@@ -1,5 +1,3 @@
-#!/usr/bin/env python
-
 # meaning.py - call a python method from javascript code
 
 import spiv

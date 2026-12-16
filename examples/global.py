@@ -1,5 +1,3 @@
-#!/usr/bin/env python
-
 # global.py - pass different global objects to javascript
 
 import spiv as V8

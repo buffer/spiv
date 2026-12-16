@@ -1,5 +1,3 @@
-#!/usr/bin/env python
-
 # console.py - run javascipt using a custom console
 
 from logging import INFO, basicConfig, getLogger

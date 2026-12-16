@@ -1,5 +1,3 @@
-#!/usr/bin/env python
-
 # circle.py - call a method in a javascript class from python
 
 import spiv

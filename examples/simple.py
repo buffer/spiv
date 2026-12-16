@@ -1,5 +1,3 @@
-#!/usr/bin/env python
-
 # simple.py - bind a javascript function to python function
 
 import spiv
