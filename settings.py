@@ -2,14 +2,17 @@ import os
 import platform
 import sys
 
-STPYV8_HOME = os.path.dirname(os.path.realpath(__file__))
-DEPOT_HOME = os.environ.get("DEPOT_HOME", os.path.join(STPYV8_HOME, "depot_tools"))
-V8_HOME = os.environ.get("V8_HOME", os.path.join(STPYV8_HOME, "v8"))
+SPIV_HOME = os.path.dirname(os.path.realpath(__file__))
+DEPOT_HOME = os.environ.get("DEPOT_HOME", os.path.join(SPIV_HOME, "depot_tools"))
+V8_HOME = os.environ.get("V8_HOME", os.path.join(SPIV_HOME, "v8"))
 
 V8_GIT_URL = "https://chromium.googlesource.com/v8/v8.git"
 V8_GIT_TAG = "15.9.128.52"
 DEPOT_GIT_URL = "https://chromium.googlesource.com/chromium/tools/depot_tools.git"
-STPYV8_VERSION = V8_GIT_TAG
+SPIV_VERSION = V8_GIT_TAG
+
+ICU_DATA_PACKAGE_FOLDER = os.path.join(os.pardir, os.pardir, "spiv-icu")
+ICU_DATA_V8_FILE_PATH = os.path.join("v8", "out.gn", "x64.release.sample", "icudtl.dat")
 
 v8_deps_linux = os.environ.get("V8_DEPS_LINUX", "1") in ("1",)
 
@@ -59,7 +62,7 @@ source_files = [
     "Wrapper.cpp",
     "Locker.cpp",
     "Utils.cpp",
-    "STPyV8.cpp",
+    "spiv.cpp",
 ]
 
 
@@ -116,8 +119,8 @@ def get_libboost_python_name():
     return BOOST_PYTHON_UBUNTU_MATRIX[release]
 
 
-STPYV8_BOOST_PYTHON = os.getenv(
-    "STPYV8_BOOST_PYTHON", default=get_libboost_python_name()
+SPIV_BOOST_PYTHON = os.getenv(
+    "SPIV_BOOST_PYTHON", default=get_libboost_python_name()
 )
 
 if os.name in ("nt",):
@@ -166,7 +169,7 @@ elif os.name in ("posix",):
         "boost_iostreams",
         "boost_filesystem",
         "v8_monolith",
-        STPYV8_BOOST_PYTHON.replace(".", ""),
+        SPIV_BOOST_PYTHON.replace(".", ""),
     ]
 
     extra_compile_args.append("-Wno-strict-aliasing")
@@ -201,7 +204,7 @@ elif os.name in ("posix",):
         # include_dirs.add("/opt/homebrew/Cellar/boost/1.92.0_1/include")
 
 
-if os.environ.get("STPYV8_DEBUG"):
+if os.environ.get("SPIV_DEBUG"):
     gn_args["is_debug"] = "true"
 
 if platform.system() == "Darwin":

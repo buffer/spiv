@@ -1,4 +1,4 @@
-"""STPyV8."""
+"""spiv."""
 
 import collections.abc
 import os
@@ -7,9 +7,9 @@ import sys
 from importlib.resources import files
 from typing import ClassVar
 
-import _STPyV8
+import _spiv
 
-__version__ = _STPyV8.JSEngine.version
+__version__ = _spiv.JSEngine.version
 
 __all__ = [
     "DontDelete",
@@ -37,18 +37,18 @@ __all__ = [
 
 # ICU
 ICU_DATA_FOLDERS_UNIX = (
-    "/usr/share/stpyv8",
-    os.path.expanduser("~/.local/share/stpyv8"),
+    "/usr/share/spiv",
+    os.path.expanduser("~/.local/share/spiv"),
 )
 ICU_DATA_FOLDERS_OSX = (
-    "/Library/Application Support/STPyV8",
-    os.path.expanduser("~/Library/Application Support/STPyV8"),
+    "/Library/Application Support/spiv",
+    os.path.expanduser("~/Library/Application Support/spiv"),
 )
 ICU_DATA_FOLDERS_WINDOWS = (
-    os.path.join(os.environ["PROGRAMDATA"], "STPyV8")
+    os.path.join(os.environ["PROGRAMDATA"], "spiv")
     if "PROGRAMDATA" in os.environ
     else None,
-    os.path.join(os.environ["APPDATA"], "STPyV8") if "APPDATA" in os.environ else None,
+    os.path.join(os.environ["APPDATA"], "spiv") if "APPDATA" in os.environ else None,
 )
 
 icu_data_folders = None
@@ -147,17 +147,17 @@ class JSError(Exception):
         return self.parse_stack(self.stackTrace)
 
 
-_STPyV8._JSError._jsclass = JSError  # pylint:disable=protected-access
+_spiv._JSError._jsclass = JSError  # pylint:disable=protected-access
 
-JSObject = _STPyV8.JSObject
-JSNull = _STPyV8.JSNull
-JSUndefined = _STPyV8.JSUndefined
-JSArray = _STPyV8.JSArray
-JSFunction = _STPyV8.JSFunction
-JSPlatform = _STPyV8.JSPlatform
+JSObject = _spiv.JSObject
+JSNull = _spiv.JSNull
+JSUndefined = _spiv.JSUndefined
+JSArray = _spiv.JSArray
+JSFunction = _spiv.JSFunction
+JSPlatform = _spiv.JSPlatform
 
 
-class JSLocker(_STPyV8.JSLocker):
+class JSLocker(_spiv.JSLocker):
     def __enter__(self):
         self.enter()
 
@@ -178,7 +178,7 @@ class JSLocker(_STPyV8.JSLocker):
         return self.entered()
 
 
-class JSUnlocker(_STPyV8.JSUnlocker):
+class JSUnlocker(_spiv.JSUnlocker):
     def __enter__(self):
         self.enter()
         return self
@@ -317,9 +317,9 @@ class JSClassPrototype(JSClass):  # pylint:disable=abstract-method
         return self.cls.__name__
 
 
-class JSEngine(_STPyV8.JSEngine):
+class JSEngine(_spiv.JSEngine):
     def __init__(self):
-        _STPyV8.JSEngine.__init__(self)
+        _spiv.JSEngine.__init__(self)
 
     def __enter__(self):
         return self
@@ -328,17 +328,17 @@ class JSEngine(_STPyV8.JSEngine):
         del self
 
 
-JSScript = _STPyV8.JSScript
-JSStackTrace = _STPyV8.JSStackTrace
-JSStackTrace.Options = _STPyV8.JSStackTraceOptions
+JSScript = _spiv.JSScript
+JSStackTrace = _spiv.JSStackTrace
+JSStackTrace.Options = _spiv.JSStackTraceOptions
 JSStackTrace.GetCurrentStackTrace = staticmethod(
     lambda frame_limit,  # pylint:disable=unnecessary-lambda
-    options: _STPyV8.JSIsolate.current.GetCurrentStackTrace(frame_limit, options)
+    options: _spiv.JSIsolate.current.GetCurrentStackTrace(frame_limit, options)
 )
-JSStackFrame = _STPyV8.JSStackFrame
+JSStackFrame = _spiv.JSStackFrame
 
 
-class JSIsolate(_STPyV8.JSIsolate):
+class JSIsolate(_spiv.JSIsolate):
     def __enter__(self):
         self.enter()
         return self
@@ -348,15 +348,15 @@ class JSIsolate(_STPyV8.JSIsolate):
         del self
 
 
-class JSContext(_STPyV8.JSContext):
+class JSContext(_spiv.JSContext):
     def __init__(self, obj=None, ctxt=None):
         self.lock = JSLocker()
         self.lock.enter()
 
         if ctxt:
-            _STPyV8.JSContext.__init__(self, ctxt)
+            _spiv.JSContext.__init__(self, ctxt)
         else:
-            _STPyV8.JSContext.__init__(self, obj)
+            _spiv.JSContext.__init__(self, obj)
 
     def __enter__(self):
         self.enter()
@@ -377,7 +377,7 @@ def icu_sync():
         if not folder or not os.path.exists(folder):
             continue
 
-        version_file = os.path.join(folder, "stpyv8-version.txt")
+        version_file = os.path.join(folder, "spiv-version.txt")
         if not os.path.exists(version_file):
             continue
 
@@ -388,11 +388,11 @@ def icu_sync():
             return
 
     try:
-        stpyv8_icu_files = files("stpyv8-icu")
+        spiv_icu_files = files("spiv-icu")
     except ModuleNotFoundError:
         return
 
-    for f in stpyv8_icu_files.iterdir():
+    for f in spiv_icu_files.iterdir():
         if f.name not in ("icudtl.dat",):
             continue
 
@@ -404,7 +404,7 @@ def icu_sync():
                 with open(os.path.join(folder, "icudtl.dat"), mode="wb") as fd:
                     fd.write(data)
 
-                version_file = os.path.join(folder, "stpyv8-version.txt")
+                version_file = os.path.join(folder, "spiv-version.txt")
                 with open(version_file, encoding="utf-8", mode="w") as fd:
                     fd.write(__version__)
             except PermissionError:

@@ -7,7 +7,7 @@ from typing import ClassVar
 
 import pytest
 
-import STPyV8
+import spiv
 
 
 class TestThread(unittest.TestCase):
@@ -26,7 +26,7 @@ class TestThread(unittest.TestCase):
         g = Global()
 
         def run():
-            with STPyV8.JSIsolate(), STPyV8.JSContext(g) as ctxt:
+            with spiv.JSIsolate(), spiv.JSContext(g) as ctxt:
                 ctxt.eval(
                     """
                         started.wait();
@@ -57,17 +57,17 @@ class TestThread(unittest.TestCase):
 
     @pytest.mark.order(2)
     def testMultiJavascriptThread(self):
-        class Global(STPyV8.JSContext):
+        class Global(spiv.JSContext):
             result: ClassVar[list] = []
 
             def add(self, value):
-                with STPyV8.JSUnlocker():
+                with spiv.JSUnlocker():
                     self.result.append(value)
 
         g = Global()
 
         def run():
-            with STPyV8.JSIsolate(), STPyV8.JSContext(g) as ctxt:
+            with spiv.JSIsolate(), spiv.JSContext(g) as ctxt:
                 ctxt.eval(
                     """
                         for (i=0; i<10; i++)
@@ -77,7 +77,7 @@ class TestThread(unittest.TestCase):
 
         threads = [threading.Thread(target=run), threading.Thread(target=run)]
 
-        with STPyV8.JSLocker():
+        with spiv.JSLocker():
             for t in threads:
                 t.start()
 

@@ -80,7 +80,7 @@ jobs:
     needs: build-v8
     runs-on: ${{ matrix.os }}
     env:
-      DIST_NAME: stpyv8-linux-py${{ matrix.python-version }}
+      DIST_NAME: spiv-linux-py${{ matrix.python-version }}
       STPYV8_BOOST_PYTHON: boost_python${{ matrix.python-version }}
     strategy:
       matrix:
@@ -178,30 +178,30 @@ jobs:
           fi
       - name: Build wheel
         run: |
-          python setup.py sdist bdist_wheel --skip-build-v8 -d stpyv8-linux-wheelhouse-${{ matrix.python-version }}
+          python setup.py sdist bdist_wheel --skip-build-v8 -d spiv-linux-wheelhouse-${{ matrix.python-version }}
         env:
           INCLUDE: ${{ env.INCLUDE }};${{ steps.install-python.outputs.python-path }}include
           V8_DEPS_LINUX: 0
           LDFLAGS: -L/usr/lib -L/usr/lib/x86_64-linux-gnu
       - name: Repair wheel
         run: |
-          auditwheel repair --plat manylinux_2_39_x86_64 -w stpyv8-linux-${{ matrix.python-version }} stpyv8-linux-wheelhouse-${{ matrix.python-version }}/*.whl
+          auditwheel repair --plat manylinux_2_39_x86_64 -w spiv-linux-${{ matrix.python-version }} spiv-linux-wheelhouse-${{ matrix.python-version }}/*.whl
       - name: Install wheel
         run: |
-          python -m pip install stpyv8-linux-${{ matrix.python-version }}/*.whl
+          python -m pip install spiv-linux-${{ matrix.python-version }}/*.whl
       - name: Test wheel
         run: |
           pytest -v
       - name: Upload wheel
         uses: actions/upload-artifact@v7
         with:
-          name: stpyv8-linux-python${{ matrix.python-version }}
-          path: stpyv8-linux-${{ matrix.python-version }}/*.whl
+          name: spiv-linux-python${{ matrix.python-version }}
+          path: spiv-linux-${{ matrix.python-version }}/*.whl
       - name: Release
         uses: softprops/action-gh-release@v2
         if: ${{ github.event_name == 'release' }}
         with:
-          files: stpyv8-linux-${{ matrix.python-version }}/*.whl
+          files: spiv-linux-${{ matrix.python-version }}/*.whl
           token: ${{ secrets.GITHUB_TOKEN }}
   pypi-publish:
     name: Upload release to PyPI
@@ -210,17 +210,17 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/p/stpyv8
+      url: https://pypi.org/p/spiv
     permissions:
       id-token: write
     steps:
       - name: Download wheels
         uses: actions/download-artifact@v4
         with:
-          path: stpyv8-linux-dist
-          pattern: stpyv8-linux*
+          path: spiv-linux-dist
+          pattern: spiv-linux*
           merge-multiple: true
       - name: Publish wheels to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
-          packages-dir: stpyv8-linux-dist
+          packages-dir: spiv-linux-dist

@@ -4,7 +4,7 @@
 
 from logging import INFO, basicConfig, getLogger
 
-import STPyV8 as V8
+import spiv as V8
 
 basicConfig(format="%(asctime)-15s %(message)s", datefmt="%Y-%m-%d %H:%M:%S")
 log = getLogger("myapp")

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 #
-# STPyV8 documentation build configuration file, created by
+# spiv documentation build configuration file, created by
 # sphinx-quickstart on Wed Nov 27 12:08:50 2019.
 #
 # This file is execfile()d with the current directory set to its containing dir.
@@ -40,8 +40,8 @@ source_suffix = '.rst'
 master_doc = 'index'
 
 # General information about the project.
-project = u'STPyV8'
-copyright = u'2019, Area 1 Security'
+project = u'spiv'
+copyright = u'2026, Angelo Dell\'Aera'
 
 # The version info for the project you're documenting, acts as replacement for
 # |version| and |release|, also used in various other places throughout the
@@ -135,7 +135,7 @@ html_sidebars = {
     '**': [
         #'navigation.html',
         'relations.html',
-        'searchbox.html', 
+        'searchbox.html',
         ]
 }
 
@@ -170,7 +170,7 @@ html_sidebars = {
 #html_file_suffix = None
 
 # Output file base name for HTML help builder.
-htmlhelp_basename = 'STPyV8doc'
+htmlhelp_basename = 'spivdoc'
 
 
 # -- Options for LaTeX output --------------------------------------------------
@@ -184,8 +184,8 @@ htmlhelp_basename = 'STPyV8doc'
 # Grouping the document tree into LaTeX files. List of tuples
 # (source start file, target name, title, author, documentclass [howto/manual]).
 latex_documents = [
-  ('index', 'STPyV8.tex', u'STPyV8 Documentation',
-   u'Area 1 Security', 'manual'),
+  ('index', 'spiv.tex', u'spiv Documentation',
+   u'Angelo Dell\'Aera', 'manual'),
 ]
 
 # The name of an image file (relative to this directory) to place at the top of
@@ -217,8 +217,8 @@ latex_documents = [
 # One entry per manual page. List of tuples
 # (source start file, name, description, authors, manual section).
 man_pages = [
-    ('index', 'stpyv8', u'STPyV8 Documentation',
-     [u'Area 1 Security'], 1)
+    ('index', 'spiv', u'spiv Documentation',
+     [u'Angelo Dell\'Aera'], 1)
 ]
 
 intersphinx_mapping = {'python': ('http://docs.python.org/3.7', None)}

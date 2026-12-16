@@ -2,38 +2,38 @@
 
 import unittest
 
-import STPyV8
+import spiv
 
 
 class TestLocker(unittest.TestCase):
     def testLocker(self):
-        with STPyV8.JSIsolate():
-            self.assertFalse(STPyV8.JSLocker.locked)
+        with spiv.JSIsolate():
+            self.assertFalse(spiv.JSLocker.locked)
 
-            with STPyV8.JSLocker() as outter_locker:
-                self.assertTrue(STPyV8.JSLocker.locked)
+            with spiv.JSLocker() as outter_locker:
+                self.assertTrue(spiv.JSLocker.locked)
 
                 self.assertTrue(outter_locker)
 
-                with STPyV8.JSLocker() as inner_locker:
-                    self.assertTrue(STPyV8.JSLocker.locked)
+                with spiv.JSLocker() as inner_locker:
+                    self.assertTrue(spiv.JSLocker.locked)
 
                     self.assertTrue(outter_locker)
                     self.assertTrue(inner_locker)
 
-                    with STPyV8.JSUnlocker():
-                        self.assertFalse(STPyV8.JSLocker.locked)
+                    with spiv.JSUnlocker():
+                        self.assertFalse(spiv.JSLocker.locked)
 
                         self.assertTrue(outter_locker)
                         self.assertTrue(inner_locker)
 
-                    self.assertTrue(STPyV8.JSLocker.locked)
+                    self.assertTrue(spiv.JSLocker.locked)
 
-            self.assertFalse(STPyV8.JSLocker.locked)
+            self.assertFalse(spiv.JSLocker.locked)
 
-            locker = STPyV8.JSLocker()
+            locker = spiv.JSLocker()
 
-        with STPyV8.JSContext():
+        with spiv.JSContext():
             self.assertRaises(RuntimeError, locker.__enter__)
             self.assertRaises(RuntimeError, locker.__exit__, None, None, None)
 

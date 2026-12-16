@@ -2,9 +2,9 @@
 
 # circle.py - call a method in a javascript class from python
 
-import STPyV8
+import spiv
 
-with STPyV8.JSContext() as ctxt:
+with spiv.JSContext() as ctxt:
     ctxt.eval("""
     class Circle {
       constructor(radius) {

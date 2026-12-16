@@ -9,17 +9,17 @@
 // ICU data file
 
 #if defined(__linux)
-#  define ICU_DATA_SYSTEM "/usr/share/stpyv8/icudtl.dat"
-#  define ICU_DATA_USER   ".local/share/stpyv8/icudtl.dat"
+#  define ICU_DATA_SYSTEM "/usr/share/spiv/icudtl.dat"
+#  define ICU_DATA_USER   ".local/share/spiv/icudtl.dat"
 #elif defined(__APPLE__)
-#  define ICU_DATA_SYSTEM "/Library/Application Support/STPyV8/icudtl.dat"
-#  define ICU_DATA_USER   "Library/Application Support/STPyV8/icudtl.dat"
+#  define ICU_DATA_SYSTEM "/Library/Application Support/spiv/icudtl.dat"
+#  define ICU_DATA_USER   "Library/Application Support/spiv/icudtl.dat"
 #elif defined(_WIN32)
-#  define ICU_DATA_SYSTEM "\\STPyV8\\icudtl.dat"
-#  define ICU_DATA_USER   "\\STPyV8\\icudtl.dat"
+#  define ICU_DATA_SYSTEM "\\spiv\\icudtl.dat"
+#  define ICU_DATA_USER   "\\spiv\\icudtl.dat"
 #elif defined (_WIN64)
-#  define ICU_DATA_SYSTEM "\\STPyV8\\icudtl.dat"
-#  define ICU_DATA_USER   "\\STPyV8\\icudtl.dat"
+#  define ICU_DATA_SYSTEM "\\spiv\\icudtl.dat"
+#  define ICU_DATA_USER   "\\spiv\\icudtl.dat"
 #else
 #  define ICU_DATA_SYSTEM nullptr
 #  define ICU_DATA_USER   nullptr

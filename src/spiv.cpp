@@ -6,7 +6,7 @@
 #include "Locker.h"
 
 
-BOOST_PYTHON_MODULE(_STPyV8)
+BOOST_PYTHON_MODULE(_spiv)
 {
     CJavascriptException::Expose();
     CWrapper::Expose();
@@ -16,5 +16,5 @@ BOOST_PYTHON_MODULE(_STPyV8)
 }
 
 
-#define INIT_MODULE PyInit__STPyV8
+#define INIT_MODULE PyInit__spiv
 extern "C" PyObject* INIT_MODULE();

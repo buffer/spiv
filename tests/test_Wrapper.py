@@ -7,16 +7,16 @@ import unittest
 
 import pytest
 
-import STPyV8
+import spiv
 
-STPYV8_DEBUG = os.getenv("STPYV8_DEBUG") is not None
+spiv_DEBUG = os.getenv("spiv_DEBUG") is not None
 
 
 def convert(obj):
-    if isinstance(obj, STPyV8.JSArray):
+    if isinstance(obj, spiv.JSArray):
         return [convert(v) for v in obj]
 
-    if isinstance(obj, STPyV8.JSObject):
+    if isinstance(obj, spiv.JSObject):
         return dict([[str(k), convert(obj.__getattr__(str(k)))] for k in obj.__dir__()])
 
     return obj
@@ -24,7 +24,7 @@ def convert(obj):
 
 class TestWrapper(unittest.TestCase):
     def testObject(self):
-        with STPyV8.JSContext() as ctxt:
+        with spiv.JSContext() as ctxt:
             o = ctxt.eval("new Object()")
 
             self.assertTrue(hash(o) > 0)
@@ -37,7 +37,7 @@ class TestWrapper(unittest.TestCase):
         self.assertRaises(UnboundLocalError, o.clone)
 
     def testAutoConverter(self):
-        with STPyV8.JSContext() as ctxt:
+        with spiv.JSContext() as ctxt:
             ctxt.eval(
                 """
                 var_i = 1;
@@ -86,16 +86,16 @@ class TestWrapper(unittest.TestCase):
             self.assertTrue("var_f_obj" in attrs)
 
     def testExactConverter(self):
-        class MyInteger(int, STPyV8.JSClass):
+        class MyInteger(int, spiv.JSClass):
             pass
 
-        class MyString(str, STPyV8.JSClass):
+        class MyString(str, spiv.JSClass):
             pass
 
-        class MyDateTime(datetime.time, STPyV8.JSClass):
+        class MyDateTime(datetime.time, spiv.JSClass):
             pass
 
-        class Global(STPyV8.JSClass):
+        class Global(spiv.JSClass):
             var_bool = True
             var_int = 1
             var_float = 1.0
@@ -108,7 +108,7 @@ class TestWrapper(unittest.TestCase):
             var_mystr = MyString("mystr")
             var_mytime = MyDateTime()
 
-        with STPyV8.JSContext(Global()) as ctxt:
+        with spiv.JSContext(Global()) as ctxt:
             typename = ctxt.eval(
                 "(function (name) { return this[name].constructor.name; })"
             )
@@ -131,7 +131,7 @@ class TestWrapper(unittest.TestCase):
             self.assertEqual("function", typeof("var_mytime"))
 
     def testJavascriptWrapper(self):
-        with STPyV8.JSContext() as ctxt:
+        with spiv.JSContext() as ctxt:
             self.assertEqual(type(None), type(ctxt.eval("null")))
             self.assertEqual(type(None), type(ctxt.eval("undefined")))
             self.assertEqual(bool, type(ctxt.eval("true")))
@@ -139,12 +139,12 @@ class TestWrapper(unittest.TestCase):
             self.assertEqual(int, type(ctxt.eval("123")))
             self.assertEqual(float, type(ctxt.eval("3.14")))
             self.assertEqual(datetime.datetime, type(ctxt.eval("new Date()")))
-            self.assertEqual(STPyV8.JSArray, type(ctxt.eval("[1, 2, 3]")))
-            self.assertEqual(STPyV8.JSFunction, type(ctxt.eval("(function() {})")))
-            self.assertEqual(STPyV8.JSObject, type(ctxt.eval("new Object()")))
+            self.assertEqual(spiv.JSArray, type(ctxt.eval("[1, 2, 3]")))
+            self.assertEqual(spiv.JSFunction, type(ctxt.eval("(function() {})")))
+            self.assertEqual(spiv.JSObject, type(ctxt.eval("new Object()")))
 
     def testPythonWrapper(self):
-        with STPyV8.JSContext() as ctxt:
+        with spiv.JSContext() as ctxt:
             typeof = ctxt.eval("(function type(value) { return typeof value; })")
             protoof = ctxt.eval(
                 "(function protoof(value) { return Object.prototype.toString.apply(value); })"
@@ -169,7 +169,7 @@ class TestWrapper(unittest.TestCase):
             self.assertEqual("[object Function]", protoof(int))
 
     def testFunction(self):
-        with STPyV8.JSContext() as ctxt:
+        with spiv.JSContext() as ctxt:
             func = ctxt.eval(
                 """
                 (function ()
@@ -209,10 +209,10 @@ class TestWrapper(unittest.TestCase):
             def __call__(self, name):
                 return "hello " + name
 
-        class Global(STPyV8.JSClass):
+        class Global(spiv.JSClass):
             hello = Hello()
 
-        with STPyV8.JSContext(Global()) as ctxt:
+        with spiv.JSContext(Global()) as ctxt:
             self.assertEqual("hello world", ctxt.eval("hello('world')"))
 
     def testCallManyArgs(self):
@@ -220,19 +220,19 @@ class TestWrapper(unittest.TestCase):
             def __call__(self, *args):
                 return len(args)
 
-        class Global(STPyV8.JSClass):
+        class Global(spiv.JSClass):
             collect = Collector()
 
-        with STPyV8.JSContext(Global()) as ctxt:
+        with spiv.JSContext(Global()) as ctxt:
             for n in (0, 10, 11, 12, 100, 1000):
                 args = ", ".join(str(i) for i in range(n))
                 self.assertEqual(n, ctxt.eval(f"collect({args})"))
 
     def testJSFunction(self):
-        with STPyV8.JSContext() as ctxt:
+        with spiv.JSContext() as ctxt:
             hello = ctxt.eval("(function (name) { return 'Hello ' + name; })")
 
-            self.assertTrue(isinstance(hello, STPyV8.JSFunction))
+            self.assertTrue(isinstance(hello, spiv.JSFunction))
             self.assertEqual("Hello world", hello("world"))
             self.assertEqual("Hello world", hello.invoke(["world"]))
 
@@ -240,7 +240,7 @@ class TestWrapper(unittest.TestCase):
                 "({ 'name': 'world', 'hello': function (name) { return 'Hello ' + name + ' from ' + this.name; }})"
             )
             hello = obj.hello
-            self.assertTrue(isinstance(hello, STPyV8.JSFunction))
+            self.assertTrue(isinstance(hello, spiv.JSFunction))
             self.assertEqual("Hello world from world", hello("world"))
 
             tester = ctxt.eval("({ 'name': 'tester' })")
@@ -250,7 +250,7 @@ class TestWrapper(unittest.TestCase):
             )
 
     def testConstructor(self):
-        with STPyV8.JSContext() as ctx:
+        with spiv.JSContext() as ctx:
             ctx.eval(
                 """
                 var Test = function() {
@@ -266,33 +266,33 @@ class TestWrapper(unittest.TestCase):
                 """
             )
 
-            self.assertTrue(isinstance(ctx.locals.Test, STPyV8.JSFunction))
+            self.assertTrue(isinstance(ctx.locals.Test, spiv.JSFunction))
 
-            test = STPyV8.JSObject.create(ctx.locals.Test)
+            test = spiv.JSObject.create(ctx.locals.Test)
 
-            self.assertTrue(isinstance(ctx.locals.Test, STPyV8.JSObject))
+            self.assertTrue(isinstance(ctx.locals.Test, spiv.JSObject))
             self.assertEqual("soirv8", test.name)
 
-            test2 = STPyV8.JSObject.create(ctx.locals.Test2, ("John", "Doe"))
+            test2 = spiv.JSObject.create(ctx.locals.Test2, ("John", "Doe"))
 
             self.assertEqual("John Doe", test2.name)
 
-            test3 = STPyV8.JSObject.create(
+            test3 = spiv.JSObject.create(
                 ctx.locals.Test2, ("John", "Doe"), {"email": "john.doe@randommail.com"}
             )
 
             self.assertEqual("john.doe@randommail.com", test3.email)
 
     def testJSError(self):
-        with STPyV8.JSContext() as ctxt:
+        with spiv.JSContext() as ctxt:
             try:
                 ctxt.eval('throw "test"')
                 self.fail()
             except Exception:  # noqa: BLE001
-                self.assertTrue(STPyV8.JSError, sys.exc_info()[0])
+                self.assertTrue(spiv.JSError, sys.exc_info()[0])
 
     def testErrorInfo(self):
-        with STPyV8.JSContext(), STPyV8.JSEngine() as engine:
+        with spiv.JSContext(), spiv.JSEngine() as engine:
             try:
                 engine.compile(
                     """
@@ -307,7 +307,7 @@ class TestWrapper(unittest.TestCase):
                     10,
                 ).run()
                 self.fail()
-            except STPyV8.JSError as e:
+            except spiv.JSError as e:
                 self.assertTrue(
                     "JSError: Error: hello world ( test @ 14 : 28 )  ->" in str(e)
                 )
@@ -339,7 +339,7 @@ class TestWrapper(unittest.TestCase):
                 (None, "test3", 1, None),
                 (None, "test3", 1, 1),
             ],
-            STPyV8.JSError.parse_stack(
+            spiv.JSError.parse_stack(
                 """Error: err
             at Error (unknown source)
             at test (native)
@@ -352,13 +352,13 @@ class TestWrapper(unittest.TestCase):
         )
 
     def testStackTrace(self):
-        class Global(STPyV8.JSClass):
+        class Global(spiv.JSClass):
             def GetCurrentStackTrace(self, limit):
-                return STPyV8.JSStackTrace.GetCurrentStackTrace(
-                    limit, STPyV8.JSStackTrace.Options.Detailed
+                return spiv.JSStackTrace.GetCurrentStackTrace(
+                    limit, spiv.JSStackTrace.Options.Detailed
                 )
 
-        with STPyV8.JSContext(Global()) as ctxt:
+        with spiv.JSContext(Global()) as ctxt:
             st = ctxt.eval(
                 """
                 function a()
@@ -400,11 +400,11 @@ class TestWrapper(unittest.TestCase):
             )
 
     def testPythonException(self):
-        class Global(STPyV8.JSClass):
+        class Global(spiv.JSClass):
             def raiseException(self):
                 raise RuntimeError("Hello")
 
-        with STPyV8.JSContext(Global()) as ctxt:
+        with spiv.JSContext(Global()) as ctxt:
             ctxt.eval(
                 """
                 msg ="";
@@ -427,7 +427,7 @@ class TestWrapper(unittest.TestCase):
         class TestException(Exception):
             pass
 
-        class Global(STPyV8.JSClass):
+        class Global(spiv.JSClass):
             def raiseIndexError(self):
                 return [1, 2, 3][5]  # noqa: PLE0643
 
@@ -446,7 +446,7 @@ class TestWrapper(unittest.TestCase):
             def raiseExceptions(self):
                 raise TestException()
 
-        with STPyV8.JSContext(Global()) as ctxt:
+        with spiv.JSContext(Global()) as ctxt:
             ctxt.eval("try { this.raiseIndexError(); } catch (e) { msg = e; }")
             self.assertEqual(
                 "RangeError: list index out of range",
@@ -480,7 +480,7 @@ class TestWrapper(unittest.TestCase):
             self.assertRaises(TestException, ctxt.eval, "this.raiseExceptions();")
 
     def testArray(self):
-        with STPyV8.JSContext() as ctxt:
+        with spiv.JSContext() as ctxt:
             array = ctxt.eval(
                 """
                 var array = new Array();
@@ -494,7 +494,7 @@ class TestWrapper(unittest.TestCase):
                 """
             )
 
-            self.assertTrue(isinstance(array, STPyV8.JSArray))
+            self.assertTrue(isinstance(array, spiv.JSArray))
             self.assertEqual(10, len(array))
 
             self.assertTrue(5 in array)
@@ -536,8 +536,8 @@ class TestWrapper(unittest.TestCase):
 
             self.assertEqual([10, None, 9, 7, 6, 8, 8, 3, 2, 1], list(array))
 
-            ctxt.locals.array1 = STPyV8.JSArray(5)
-            ctxt.locals.array2 = STPyV8.JSArray([1, 2, 3, 4, 5])
+            ctxt.locals.array1 = spiv.JSArray(5)
+            ctxt.locals.array2 = spiv.JSArray([1, 2, 3, 4, 5])
 
             for i in range(len(ctxt.locals.array2)):
                 ctxt.locals.array1[i] = ctxt.locals.array2[i] * 10
@@ -587,36 +587,36 @@ class TestWrapper(unittest.TestCase):
             self.assertEqual(
                 3,
                 ctxt.eval("(function (arr) { return arr.length; })")(
-                    STPyV8.JSArray([1, 2, 3])
+                    spiv.JSArray([1, 2, 3])
                 ),
             )
             self.assertEqual(
                 2,
                 ctxt.eval("(function (arr, idx) { return arr[idx]; })")(
-                    STPyV8.JSArray([1, 2, 3]), 1
+                    spiv.JSArray([1, 2, 3]), 1
                 ),
             )
             self.assertEqual(
                 "[object Array]",
                 ctxt.eval(
                     "(function (arr) { return Object.prototype.toString.call(arr); })"
-                )(STPyV8.JSArray([1, 2, 3])),
+                )(spiv.JSArray([1, 2, 3])),
             )
             self.assertEqual(
                 "[object Array]",
                 ctxt.eval(
                     "(function (arr) { return Object.prototype.toString.call(arr); })"
-                )(STPyV8.JSArray((1, 2, 3))),
+                )(spiv.JSArray((1, 2, 3))),
             )
             self.assertEqual(
                 "[object Array]",
                 ctxt.eval(
                     "(function (arr) { return Object.prototype.toString.call(arr); })"
-                )(STPyV8.JSArray(list(range(3)))),
+                )(spiv.JSArray(list(range(3)))),
             )
 
     def testArraySlices(self):
-        with STPyV8.JSContext() as ctxt:
+        with spiv.JSContext() as ctxt:
             array = ctxt.eval(
                 """
                 var array = new Array();
@@ -701,7 +701,7 @@ class TestWrapper(unittest.TestCase):
             self.assertEqual(ctxt.eval("array[6]"), 6)
 
     def testMultiDimArray(self):
-        with STPyV8.JSContext() as ctxt:
+        with spiv.JSContext() as ctxt:
             ret = ctxt.eval(
                 """
                 ({
@@ -718,11 +718,11 @@ class TestWrapper(unittest.TestCase):
             self.assertEqual([[1, "abla"], [2, "ajkss"]], convert(ret))
 
     def testLazyConstructor(self):
-        class Globals(STPyV8.JSClass):
+        class Globals(spiv.JSClass):
             def __init__(self):
-                self.array = STPyV8.JSArray([1, 2, 3])
+                self.array = spiv.JSArray([1, 2, 3])
 
-        with STPyV8.JSContext(Globals()) as ctxt:
+        with spiv.JSContext(Globals()) as ctxt:
             self.assertEqual(2, ctxt.eval("""array[1]"""))
 
     def testForEach(self):
@@ -739,7 +739,7 @@ class TestWrapper(unittest.TestCase):
         def gen(x):
             yield from range(x)
 
-        with STPyV8.JSContext() as ctxt:
+        with spiv.JSContext() as ctxt:
             func = ctxt.eval(
                 """(function (k) {
                 var result = [];
@@ -758,7 +758,7 @@ class TestWrapper(unittest.TestCase):
             self.assertEqual(["0", "1", "2"], list(func(list(gen(3)))))
 
     def testDict(self):
-        with STPyV8.JSContext() as ctxt:
+        with spiv.JSContext() as ctxt:
             obj = ctxt.eval("var r = { 'a' : 1, 'b' : 2 }; r")
 
             self.assertEqual(1, obj.a)
@@ -789,7 +789,7 @@ class TestWrapper(unittest.TestCase):
             )
 
     def testDate(self):
-        with STPyV8.JSContext() as ctxt:
+        with spiv.JSContext() as ctxt:
             now1 = ctxt.eval("new Date();")
 
             self.assertTrue(now1)
@@ -814,7 +814,7 @@ class TestWrapper(unittest.TestCase):
             self.assertEqual(now3, ctxt.locals.identity(now3))
 
     def testUnicode(self):
-        with STPyV8.JSContext() as ctxt:
+        with spiv.JSContext() as ctxt:
             self.assertEqual("人", ctxt.eval('"人"'))
             self.assertEqual("é", ctxt.eval('"é"'))
 
@@ -833,19 +833,19 @@ class TestWrapper(unittest.TestCase):
             def fs(self):
                 return FileSystemWrapper()
 
-        with STPyV8.JSContext(Global()) as ctxt:
+        with spiv.JSContext(Global()) as ctxt:
             self.assertEqual(os.getcwd(), ctxt.eval("fs.cwd"))
 
     def testRefCount(self):
         count = sys.getrefcount(None)
 
-        class Global(STPyV8.JSClass):
+        class Global(spiv.JSClass):
             pass
 
         g = Global()
         g_refs = sys.getrefcount(g)
 
-        with STPyV8.JSContext(g) as ctxt:
+        with spiv.JSContext(g) as ctxt:
             ctxt.eval(
                 """
                 var none = null;
@@ -867,7 +867,7 @@ class TestWrapper(unittest.TestCase):
         self.assertEqual(g_refs, sys.getrefcount(g))
 
     def testProperty(self):
-        class Global(STPyV8.JSClass):
+        class Global(spiv.JSClass):
             def __init__(self, name):
                 self._name = name
 
@@ -884,13 +884,13 @@ class TestWrapper(unittest.TestCase):
 
         g = Global("world")
 
-        with STPyV8.JSContext(g) as ctxt:
+        with spiv.JSContext(g) as ctxt:
             self.assertEqual("world", ctxt.eval("name"))
             self.assertEqual("foobar", ctxt.eval("this.name = 'foobar';"))
             self.assertEqual("foobar", ctxt.eval("name"))
             self.assertTrue(ctxt.eval("delete name"))
 
-        with STPyV8.JSContext() as ctxt:
+        with spiv.JSContext() as ctxt:
             self.assertEqual("world", ctxt.eval("name = 'world';"))
             self.assertTrue(ctxt.eval("delete name;"))
             self.assertRaises(ReferenceError, ctxt.eval, "name")
@@ -906,11 +906,11 @@ class TestWrapper(unittest.TestCase):
             self.assertEqual("test", ctxt.eval("obj.name"))
 
     def testGetterAndSetter(self):
-        class Global(STPyV8.JSClass):
+        class Global(spiv.JSClass):
             def __init__(self, testval):
                 self.testval = testval
 
-        with STPyV8.JSContext(Global("Test Value A")) as ctxt:
+        with spiv.JSContext(Global("Test Value A")) as ctxt:
             self.assertEqual("Test Value A", ctxt.locals.testval)
             ctxt.eval(
                 """
@@ -937,7 +937,7 @@ class TestWrapper(unittest.TestCase):
                 owner.deleted = True  # noqa: F821
 
         def test():
-            with STPyV8.JSContext() as ctxt:
+            with spiv.JSContext() as ctxt:
                 fn = ctxt.eval("(function (obj) { obj.say(); })")
 
                 obj = Hello()
@@ -957,25 +957,25 @@ class TestWrapper(unittest.TestCase):
         test()
 
     def testNullInString(self):
-        with STPyV8.JSContext() as ctxt:
+        with spiv.JSContext() as ctxt:
             fn = ctxt.eval("(function (s) { return s; })")
 
             self.assertEqual("hello \0 world", fn("hello \0 world"))
 
     def testLivingObjectCache(self):
-        class Global(STPyV8.JSClass):
+        class Global(spiv.JSClass):
             i = 1
             b = True
             o = object()
 
-        with STPyV8.JSContext(Global()) as ctxt:
+        with spiv.JSContext(Global()) as ctxt:
             self.assertTrue(ctxt.eval("i == i"))
             self.assertTrue(ctxt.eval("b == b"))
             self.assertTrue(ctxt.eval("o == o"))
 
-    @pytest.mark.skipif(STPYV8_DEBUG, reason="Not a test for debug mode")
+    @pytest.mark.skipif(spiv_DEBUG, reason="Not a test for debug mode")
     def testMemoryLeak(self):
-        with STPyV8.JSIsolate(), STPyV8.JSContext() as ctxt:
+        with spiv.JSIsolate(), spiv.JSContext() as ctxt:
             inner = ctxt.eval("i => Array(1<<20).fill(i)")
             outer = ctxt.eval("o => o[0]")
 
@@ -985,7 +985,7 @@ class TestWrapper(unittest.TestCase):
             self.assertEqual(999, i)
 
     def testNamedSetter(self):
-        class Obj(STPyV8.JSClass):
+        class Obj(spiv.JSClass):
             @property
             def p(self):
                 return self._p
@@ -994,13 +994,13 @@ class TestWrapper(unittest.TestCase):
             def p(self, value):
                 self._p = value
 
-        class Global(STPyV8.JSClass):
+        class Global(spiv.JSClass):
             def __init__(self):
                 self.obj = Obj()
                 self.d = {}
                 self.p = None
 
-        with STPyV8.JSContext(Global()) as ctxt:
+        with spiv.JSContext(Global()) as ctxt:
             ctxt.eval(
                 """
             x = obj;
@@ -1014,15 +1014,15 @@ class TestWrapper(unittest.TestCase):
             self.assertEqual(10, ctxt.locals.d["y"])
 
     def testWatch(self):
-        class Obj(STPyV8.JSClass):
+        class Obj(spiv.JSClass):
             def __init__(self):
                 self.p = 1
 
-        class Global(STPyV8.JSClass):
+        class Global(spiv.JSClass):
             def __init__(self):
                 self.o = Obj()
 
-        with STPyV8.JSContext(Global()) as ctxt:
+        with spiv.JSContext(Global()) as ctxt:
             ctxt.eval(
                 """
             o.watch("p", function (id, oldval, newval) {
@@ -1052,11 +1052,11 @@ class TestWrapper(unittest.TestCase):
             self.assertEqual(1, ctxt.eval("o.p"))
 
     def testReferenceError(self):
-        class Global(STPyV8.JSClass):
+        class Global(spiv.JSClass):
             def __init__(self):
                 self.s = self
 
-        with STPyV8.JSContext(Global()) as ctxt:
+        with spiv.JSContext(Global()) as ctxt:
             self.assertRaises(ReferenceError, ctxt.eval, "x")
 
             self.assertTrue(ctxt.eval("typeof(x) === 'undefined'"))
@@ -1068,38 +1068,38 @@ class TestWrapper(unittest.TestCase):
             self.assertTrue(ctxt.eval("typeof(s.z) === 'undefined'"))
 
     def testRaiseExceptionInGetter(self):
-        class Document(STPyV8.JSClass):
+        class Document(spiv.JSClass):
             def __getattr__(self, name):
                 if name == "y":
                     raise TypeError()
 
-                return STPyV8.JSClass.__getattr__(self, name)
+                return spiv.JSClass.__getattr__(self, name)
 
-        class Global(STPyV8.JSClass):
+        class Global(spiv.JSClass):
             def __init__(self):
                 self.document = Document()
 
-        with STPyV8.JSContext(Global()) as ctxt:
+        with spiv.JSContext(Global()) as ctxt:
             self.assertEqual(None, ctxt.eval("document.x"))
             self.assertRaises(TypeError, ctxt.eval, "document.y")
 
     def testUndefined(self):
-        class Global(STPyV8.JSClass):
+        class Global(spiv.JSClass):
             def returnNull(self):
-                return STPyV8.JSNull()
+                return spiv.JSNull()
 
             def returnUndefined(self):
-                return STPyV8.JSUndefined()
+                return spiv.JSUndefined()
 
             def returnNone(self):
                 return None
 
-        with STPyV8.JSContext(Global()) as ctxt:
-            self.assertFalse(bool(STPyV8.JSNull()))
-            self.assertFalse(bool(STPyV8.JSUndefined()))
+        with spiv.JSContext(Global()) as ctxt:
+            self.assertFalse(bool(spiv.JSNull()))
+            self.assertFalse(bool(spiv.JSUndefined()))
 
-            self.assertEqual("null", str(STPyV8.JSNull()))
-            self.assertEqual("undefined", str(STPyV8.JSUndefined()))
+            self.assertEqual("null", str(spiv.JSNull()))
+            self.assertEqual("undefined", str(spiv.JSUndefined()))
 
             self.assertTrue(ctxt.eval("null == returnNull()"))
             self.assertTrue(ctxt.eval("undefined == returnUndefined()"))

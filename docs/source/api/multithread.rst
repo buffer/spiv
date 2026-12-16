@@ -1,9 +1,9 @@
-.. py:module:: STPyV8
+.. py:module:: spiv
     :noindex:
 
 .. testsetup:: *
 
-   from STPyV8 import *
+   from spiv import *
 
 .. _multithread:
 

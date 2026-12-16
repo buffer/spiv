@@ -2,46 +2,46 @@
 
 import unittest
 
-import STPyV8
+import spiv
 
 
 class TestContext(unittest.TestCase):
     def testEval(self):
-        with STPyV8.JSContext() as context:
+        with spiv.JSContext() as context:
             self.assertEqual(2, context.eval("1+1"))
             self.assertEqual("Hello world", context.eval("'Hello ' + 'world'"))
 
     def testMultiNamespace(self):
-        self.assertTrue(not bool(STPyV8.JSContext.inContext))
-        self.assertTrue(not bool(STPyV8.JSContext.entered))
+        self.assertTrue(not bool(spiv.JSContext.inContext))
+        self.assertTrue(not bool(spiv.JSContext.entered))
 
         class Global:
             name = "global"
 
         g = Global()
 
-        with STPyV8.JSContext(g) as ctxt:
+        with spiv.JSContext(g) as ctxt:
             self.assertTrue(ctxt)
-            self.assertTrue(bool(STPyV8.JSContext.inContext))
-            self.assertEqual(g.name, str(STPyV8.JSContext.entered.locals.name))
+            self.assertTrue(bool(spiv.JSContext.inContext))
+            self.assertEqual(g.name, str(spiv.JSContext.entered.locals.name))
 
             class Local:
                 name = "local"
 
             l = Local()
 
-            with STPyV8.JSContext(l):
-                self.assertTrue(bool(STPyV8.JSContext.inContext))
-                self.assertEqual(l.name, str(STPyV8.JSContext.entered.locals.name))
+            with spiv.JSContext(l):
+                self.assertTrue(bool(spiv.JSContext.inContext))
+                self.assertEqual(l.name, str(spiv.JSContext.entered.locals.name))
 
-            self.assertTrue(bool(STPyV8.JSContext.inContext))
-            self.assertEqual(g.name, str(STPyV8.JSContext.current.locals.name))
+            self.assertTrue(bool(spiv.JSContext.inContext))
+            self.assertEqual(g.name, str(spiv.JSContext.current.locals.name))
 
-        self.assertTrue(not bool(STPyV8.JSContext.entered))
-        self.assertTrue(not bool(STPyV8.JSContext.inContext))
+        self.assertTrue(not bool(spiv.JSContext.entered))
+        self.assertTrue(not bool(spiv.JSContext.inContext))
 
     def testMultiContext(self):
-        with STPyV8.JSContext() as ctxt0:
+        with spiv.JSContext() as ctxt0:
             ctxt0.securityToken = "password"
 
             global0 = ctxt0.locals
@@ -49,7 +49,7 @@ class TestContext(unittest.TestCase):
 
             self.assertEqual(1234, int(global0.custom))
 
-            with STPyV8.JSContext() as ctxt1:
+            with spiv.JSContext() as ctxt1:
                 ctxt1.securityToken = ctxt0.securityToken
 
                 global1 = ctxt1.locals
@@ -61,7 +61,7 @@ class TestContext(unittest.TestCase):
                 self.assertEqual(1234, int(global1.custom))
 
     def testPromiseResolved(self):
-        with STPyV8.JSContext() as ctxt:
+        with spiv.JSContext() as ctxt:
             ctxt.eval(
                 """
                 var message;
@@ -92,7 +92,7 @@ class TestContext(unittest.TestCase):
             self.assertEqual("Here is the thing I built", ctxt.locals.message)
 
     def testPromiseRejected(self):
-        with STPyV8.JSContext() as ctxt:
+        with spiv.JSContext() as ctxt:
             ctxt.eval(
                 """
                 var message;
@@ -123,7 +123,7 @@ class TestContext(unittest.TestCase):
             self.assertEqual("Still working on something else", ctxt.locals.message)
 
     def testSecurityChecks(self):
-        with STPyV8.JSContext() as env1:
+        with spiv.JSContext() as env1:
             env1.securityToken = "foo"
 
             # Create a function in env1.
@@ -131,26 +131,26 @@ class TestContext(unittest.TestCase):
 
             spy = env1.locals.spy
 
-            self.assertTrue(isinstance(spy, STPyV8.JSFunction))
+            self.assertTrue(isinstance(spy, spiv.JSFunction))
 
             # Create another function accessing global objects.
             env1.eval("spy2 = function(){return 123;}")
 
             spy2 = env1.locals.spy2
 
-            self.assertTrue(isinstance(spy2, STPyV8.JSFunction))
+            self.assertTrue(isinstance(spy2, spiv.JSFunction))
 
             # Switch to env2 in the same domain and invoke spy on env2.
-            env2 = STPyV8.JSContext()
+            env2 = spiv.JSContext()
             env2.securityToken = "foo"
 
             with env2:
                 result = spy.apply(env2.locals)
-                self.assertTrue(isinstance(result, STPyV8.JSFunction))
+                self.assertTrue(isinstance(result, spiv.JSFunction))
 
             env2.securityToken = "bar"
 
             # FIXME
             # Call cross_domain_call, it should throw an exception
             # with env2:
-            #    self.assertRaises(STPyV8.JSError, spy2.apply, env2.locals)
+            #    self.assertRaises(spiv.JSError, spy2.apply, env2.locals)

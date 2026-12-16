@@ -2,7 +2,7 @@
 
 # global.py - pass different global objects to javascript
 
-import STPyV8 as V8
+import spiv as V8
 
 
 class Global(V8.JSClass):

@@ -92,7 +92,7 @@ jobs:
     needs: build-v8
     runs-on: ${{ matrix.os }}
     env:
-      DIST_NAME: stpyv8-windows-py${{ matrix.python-version }}
+      DIST_NAME: spiv-windows-py${{ matrix.python-version }}
     strategy:
       matrix:
         os: [windows-latest]
@@ -187,7 +187,7 @@ jobs:
           }
       - name: Install wheel
         run: |
-          python -m pip install --find-links=${{ env.DIST_NAME }} stpyv8
+          python -m pip install --find-links=${{ env.DIST_NAME }} spiv
           if (-not $?) {
             echo "::error::Wheel installation failed"
             exit 1
@@ -198,7 +198,7 @@ jobs:
       - name: Upload wheel
         uses: actions/upload-artifact@v7
         with:
-          name: stpyv8-${{ matrix.os }}-python${{ matrix.python-version }}
+          name: spiv-${{ matrix.os }}-python${{ matrix.python-version }}
           path: ${{ env.DIST_NAME }}/*.whl
       - name: Release
         uses: softprops/action-gh-release@v2
@@ -213,17 +213,17 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/p/stpyv8
+      url: https://pypi.org/p/spiv
     permissions:
       id-token: write
     steps:
       - name: Download wheels
         uses: actions/download-artifact@v4
         with:
-          path: stpyv8-windows-dist
-          pattern: stpyv8-windows*
+          path: spiv-windows-dist
+          pattern: spiv-windows*
           merge-multiple: true
       - name: Publish wheels to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
-          packages-dir: stpyv8-windows-dist
+          packages-dir: spiv-windows-dist

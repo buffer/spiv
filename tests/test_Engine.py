@@ -3,20 +3,20 @@
 import unittest
 from typing import ClassVar
 
-import STPyV8
+import spiv
 
 
 class TestEngine(unittest.TestCase):
     def testClassProperties(self):
-        with STPyV8.JSContext():
-            self.assertTrue(str(STPyV8.JSEngine.version).startswith("15."))
-            self.assertFalse(STPyV8.JSEngine.dead)
+        with spiv.JSContext():
+            self.assertTrue(str(spiv.JSEngine.version).startswith("15."))
+            self.assertFalse(spiv.JSEngine.dead)
 
     def testCompile(self):
-        with STPyV8.JSContext(), STPyV8.JSEngine() as engine:
+        with spiv.JSContext(), spiv.JSEngine() as engine:
             s = engine.compile("1+2")
 
-            self.assertTrue(isinstance(s, STPyV8.JSScript))
+            self.assertTrue(isinstance(s, spiv.JSScript))
 
             self.assertEqual("1+2", s.source)
             self.assertEqual(3, int(s.run()))
@@ -24,18 +24,18 @@ class TestEngine(unittest.TestCase):
             self.assertRaises(SyntaxError, engine.compile, "1+")
 
     def testUnicodeSource(self):
-        class Global(STPyV8.JSClass):
+        class Global(spiv.JSClass):
             var = "测试"
 
             def __getattr__(self, name):
                 if name:
                     return self.var
 
-                return STPyV8.JSClass.__getattr__(self, name)
+                return spiv.JSClass.__getattr__(self, name)
 
         g = Global()
 
-        with STPyV8.JSContext(g) as ctxt, STPyV8.JSEngine() as engine:
+        with spiv.JSContext(g) as ctxt, spiv.JSEngine() as engine:
             src = """
                 function 函数() { return 变量.length; }
 
@@ -46,7 +46,7 @@ class TestEngine(unittest.TestCase):
 
             s = engine.compile(src)
 
-            self.assertTrue(isinstance(s, STPyV8.JSScript))
+            self.assertTrue(isinstance(s, spiv.JSScript))
 
             self.assertEqual(src, s.source)
             self.assertEqual(2, s.run())
@@ -57,7 +57,7 @@ class TestEngine(unittest.TestCase):
 
             func = getattr(ctxt.locals, func_name)
 
-            self.assertTrue(isinstance(func, STPyV8.JSFunction))
+            self.assertTrue(isinstance(func, spiv.JSFunction))
 
             self.assertEqual(func_name, func.name)
             self.assertEqual("", func.resname)
@@ -72,14 +72,14 @@ class TestEngine(unittest.TestCase):
             self.assertEqual("func", ctxt.locals.func.inferredname)
 
     def testEval(self):
-        with STPyV8.JSContext() as ctxt:
+        with spiv.JSContext() as ctxt:
             self.assertEqual(3, int(ctxt.eval("1+2")))
 
     def testGlobal(self):
-        class Global(STPyV8.JSClass):
+        class Global(spiv.JSClass):
             version = "1.0"
 
-        with STPyV8.JSContext(Global()) as ctxt:
+        with spiv.JSContext(Global()) as ctxt:
             _vars = ctxt.locals
 
             # getter
@@ -94,18 +94,18 @@ class TestEngine(unittest.TestCase):
             self.assertEqual(2.0, float(_vars.version))
 
     def testThis(self):
-        class Global(STPyV8.JSClass):
+        class Global(spiv.JSClass):
             version = 1.0
 
-        with STPyV8.JSContext(Global()) as ctxt:
+        with spiv.JSContext(Global()) as ctxt:
             self.assertEqual("[object Global]", str(ctxt.eval("this")))
             self.assertEqual(1.0, float(ctxt.eval("this.version")))
 
     def testObjectBuiltInMethods(self):
-        class Global(STPyV8.JSClass):
+        class Global(spiv.JSClass):
             version = 1.0
 
-        with STPyV8.JSContext(Global()) as ctxt:
+        with spiv.JSContext(Global()) as ctxt:
             self.assertEqual("[object Global]", str(ctxt.eval("this.toString()")))
             self.assertEqual("[object Global]", str(ctxt.eval("this.toLocaleString()")))
             self.assertEqual(Global.version, float(ctxt.eval("this.valueOf()").version))
@@ -113,13 +113,13 @@ class TestEngine(unittest.TestCase):
             self.assertFalse(ctxt.eval('this.hasOwnProperty("nonexistent")'))
 
     def testPythonWrapper(self):
-        class Global(STPyV8.JSClass):
+        class Global(spiv.JSClass):
             s: ClassVar[list] = [1, 2, 3]
             d: ClassVar[dict] = {"a": {"b": "c"}, "d": ["e", "f"]}
 
         g = Global()
 
-        with STPyV8.JSContext(g) as ctxt:
+        with spiv.JSContext(g) as ctxt:
             ctxt.eval(
                 """
                 s[2] = s[1] + 2;
@@ -140,14 +140,14 @@ class TestEngine(unittest.TestCase):
             self.assertEqual(None, ctxt.eval("d.d"))
 
     def testStackLimit(self):
-        with STPyV8.JSIsolate(), STPyV8.JSContext() as ctxt:
-            STPyV8.JSEngine.setStackLimit(256 * 1024)
+        with spiv.JSIsolate(), spiv.JSContext() as ctxt:
+            spiv.JSEngine.setStackLimit(256 * 1024)
             oldStackSize = ctxt.eval(
                 "var maxStackSize = function(i){try{(function m(){++i&&m()}())}catch(e){return i}}(0); maxStackSize"
             )
 
-        with STPyV8.JSIsolate(), STPyV8.JSContext() as ctxt:
-            STPyV8.JSEngine.setStackLimit(512 * 1024)
+        with spiv.JSIsolate(), spiv.JSContext() as ctxt:
+            spiv.JSEngine.setStackLimit(512 * 1024)
             newStackSize = ctxt.eval(
                 "var maxStackSize = function(i){try{(function m(){++i&&m()}())}catch(e){return i}}(0); maxStackSize"
             )

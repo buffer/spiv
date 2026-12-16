@@ -13,7 +13,7 @@ from settings import *
 
 log = logging.getLogger()
 
-ICU_DATA_PACKAGE_FOLDER = os.path.join(os.pardir, os.pardir, "stpyv8-icu")
+ICU_DATA_PACKAGE_FOLDER = os.path.join(os.pardir, os.pardir, "spiv-icu")
 ICU_DATA_V8_FILE_PATH = os.path.join("v8", "out.gn", "x64.release.sample", "icudtl.dat")
 
 
@@ -281,8 +281,8 @@ def build_v8():
         sys.exit(1)
 
 
-def clean_stpyv8():
-    build_folder = os.path.join(STPYV8_HOME, "build")
+def clean_spiv():
+    build_folder = os.path.join(SPIV_HOME, "build")
 
     if os.path.exists(os.path.join(build_folder)):
         shutil.rmtree(build_folder)
@@ -292,12 +292,12 @@ def prepare_v8():
     try:
         checkout_v8()
         build_v8()
-        # clean_stpyv8()
+        # clean_spiv()
     except Exception as e:  # noqa: BLE001
         log.error("Fail to checkout and build v8, %s", str(e))
 
 
-class stpyv8_bdist_wheel(bdist_wheel):
+class spiv_bdist_wheel(bdist_wheel):
     user_options = bdist_wheel.user_options + [
         ("skip-build-v8", None, "don't build v8")
     ]
@@ -314,35 +314,35 @@ class stpyv8_bdist_wheel(bdist_wheel):
         bdist_wheel.run(self)
 
 
-class stpyv8_build(build_ext):
+class spiv_build(build_ext):
     def run(self):
         build_ext.run(self)
 
 
-class stpyv8_install_v8(build_ext):
+class spiv_install_v8(build_ext):
     def run(self):
         prepare_v8()
 
 
-class stpyv8_build_no_v8(build_ext):
+class spiv_build_no_v8(build_ext):
     def run(self):
-        clean_stpyv8()
+        clean_spiv()
         build_ext.run(self)
 
 
-class stpyv8_install(install):
+class spiv_install(install):
     def run(self):
         self.skip_build = True
         install.run(self)
 
 
-class stpyv8_checkout_v8(build_ext):
+class spiv_checkout_v8(build_ext):
     def run(self):
         checkout_v8()
 
 
-stpyv8 = Extension(
-    name="_STPyV8",
+spiv = Extension(
+    name="_spiv",
     sources=[os.path.join("src", source) for source in source_files],
     define_macros=macros,
     include_dirs=include_dirs,
@@ -353,16 +353,16 @@ stpyv8 = Extension(
 )
 
 setup(
-    name="stpyv8",
-    version=STPYV8_VERSION,
+    name="spiv",
+    version=SPIV_VERSION,
     description="Python Wrapper for Google V8 Engine",
     long_description=open("README.md").read(),  # noqa: SIM115
     platforms=["Linux", "MacOS", "Windows"],
-    author="Philip Syme, Angelo Dell'Aera",
-    url="https://github.com/cloudflare/stpyv8",
+    author="Angelo Dell'Aera",
+    url="https://github.com/buffer/spiv",
     license="Apache License 2.0",
-    py_modules=["STPyV8"],
-    ext_modules=[stpyv8],
+    py_modules=["spiv"],
+    ext_modules=[spiv],
     setup_requires=["wheel"],
     data_files=[
         (
@@ -396,11 +396,11 @@ setup(
     ],
     long_description_content_type="text/markdown",
     cmdclass={
-        "bdist_wheel": stpyv8_bdist_wheel,
-        "build_ext": stpyv8_build,
-        "checkout_v8": stpyv8_checkout_v8,
-        "install": stpyv8_install,
-        "stpyv8": stpyv8_build_no_v8,
-        "v8": stpyv8_install_v8,
+        "bdist_wheel": spiv_bdist_wheel,
+        "build_ext": spiv_build,
+        "checkout_v8": spiv_checkout_v8,
+        "install": spiv_install,
+        "spiv": spiv_build_no_v8,
+        "v8": spiv_install_v8,
     },
 )

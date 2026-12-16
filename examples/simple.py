@@ -2,9 +2,9 @@
 
 # simple.py - bind a javascript function to python function
 
-import STPyV8
+import spiv
 
-with STPyV8.JSContext() as ctxt:
+with spiv.JSContext() as ctxt:
     upcase = ctxt.eval("""
     ( (lowerString) => {
         return lowerString.toUpperCase();
