@@ -36,7 +36,7 @@ jobs:
             v8/out.gn/x64.release.sample/obj/libv8_monolith.a
             v8/out.gn/x64.release.sample/icudtl.dat
             v8/include
-          key: linux-build-v8-${{ hashFiles('v8/src/**') }}
+          key: linux-arm64-build-v8-${{ hashFiles('v8/src/**') }}
       - name: Build Google V8
         id: build-v8
         if: ${{ steps.restore-v8.outputs.cache-hit != 'true' }}
@@ -74,7 +74,7 @@ jobs:
             v8/out.gn/x64.release.sample/obj/libv8_monolith.a
             v8/out.gn/x64.release.sample/icudtl.dat
             v8/include
-          key: linux-build-v8-${{ hashFiles('v8/src/**') }}
+          key: linux-arm64-build-v8-${{ hashFiles('v8/src/**') }}
   build:
     name: Build Linux wheel (Python ${{ matrix.python-version }})
     needs: build-v8
@@ -127,7 +127,7 @@ jobs:
             v8/out.gn/x64.release.sample/obj/libv8_monolith.a
             v8/out.gn/x64.release.sample/icudtl.dat
             v8/include
-          key: linux-build-v8-${{ needs.build-v8.outputs.v8-hash }}
+          key: linux-arm64-build-v8-${{ needs.build-v8.outputs.v8-hash }}
       - name: Inspect restored V8 monolith (diagnostics)
         continue-on-error: true
         run: |
