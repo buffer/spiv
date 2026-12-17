@@ -1,5 +1,6 @@
 import os
 import platform
+import re
 import sys
 
 SPIV_HOME = os.path.dirname(os.path.realpath(__file__))
@@ -218,11 +219,15 @@ if platform.system() == "Windows":
 GN_ARGS = " ".join(f"{key}={value}" for key, value in gn_args.items())
 
 if platform.system() == "Linux":
-    machine = platform.machine().lower()
-    if machine in ("aarch64", "arm64"):
-        GN_ARGS += ' target_cpu="arm64" v8_target_cpu="arm64"'
-    else:
-        GN_ARGS += ' target_cpu="x64" v8_target_cpu="x64"'
+    arch = os.environ.get("TARGET_ARCH") or (
+        "arm64" if platform.machine().lower() in ("aarch64", "arm64") else "x64"
+    )
+    GN_ARGS += f' target_cpu="{arch}" v8_target_cpu="{arch}"'
+    if arch == "arm64":
+        # Cross-compiling: use the arm64 Debian sysroot instead of host x64 headers/libs
+        GN_ARGS = re.sub(r"use_sysroot\s*=\s*false", "use_sysroot=true", GN_ARGS)
+        if "use_sysroot" not in GN_ARGS:
+            GN_ARGS += " use_sysroot=true"
 
 include_dirs = list(include_dirs)
 library_dirs = list(library_dirs)
