@@ -31,9 +31,16 @@ jobs:
       - name: Check bundled toolchain
         run: |
           uname -m
-          python -c "import platform,sys; print(platform.machine(), sys.executable)"
-          file v8/third_party/llvm-build/Release+Asserts/bin/clang++
-          cat v8/third_party/llvm-build/Release+Asserts/cr_build_revision || true
+          file -L v8/third_party/llvm-build/Release+Asserts/bin/clang
+          readelf -h v8/third_party/llvm-build/Release+Asserts/bin/clang | grep -E "Class|Machine" || true
+          v8/third_party/llvm-build/Release+Asserts/bin/clang --version || true
+      - name: Check clang package availability
+        run: |
+          REV=$(cat v8/third_party/llvm-build/Release+Asserts/cr_build_revision)
+          for p in Linux_x64 Linux_arm64; do
+            echo "== $p"
+            curl -sI "https://commondatastorage.googleapis.com/chromium-browser-clang/$p/clang-$REV.tar.xz" | head -1
+          done
       - name: Restore Google V8 from cache
         id: restore-v8
         uses: actions/cache/restore@main
