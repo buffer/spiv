@@ -1026,11 +1026,36 @@ v8::Handle<v8::Value> CPythonObject::WrapInternal(py::object obj)
 
         func_tmpl->SetCallHandler(Caller, v8::External::New(isolate, object, v8::kExternalPointerTypeTagDefault));
 
-        if (PyType_Check(obj.ptr()))
-        {
-            v8::Handle<v8::String> cls_name = v8::String::NewFromUtf8(isolate, py::extract<const char *>(obj.attr("__name__"))()).ToLocalChecked();
+        // Give the JS function the name of the Python callable (functions, methods,
+        // builtins and types all expose __name__), so that e.g. fn.toString()
+        // yields "function name() { [native code] }" and fn.name is populated.
+        PyObject *py_name = PyObject_GetAttrString(obj.ptr(), "__name__");
 
-            func_tmpl->SetClassName(cls_name);
+        if (py_name)
+        {
+            if (PyUnicode_Check(py_name))
+            {
+                Py_ssize_t name_len = 0;
+                const char *name_utf8 = PyUnicode_AsUTF8AndSize(py_name, &name_len);
+
+                if (name_utf8)
+                {
+                    v8::MaybeLocal<v8::String> cls_name = v8::String::NewFromUtf8(
+                        isolate, name_utf8, v8::NewStringType::kNormal, (int) name_len);
+
+                    if (!cls_name.IsEmpty()) func_tmpl->SetClassName(cls_name.ToLocalChecked());
+                }
+                else
+                {
+                    PyErr_Clear();
+                }
+            }
+
+            Py_DECREF(py_name);
+        }
+        else
+        {
+            PyErr_Clear();
         }
 
         result = func_tmpl->GetFunction(isolate->GetCurrentContext()).ToLocalChecked();

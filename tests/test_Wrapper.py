@@ -204,6 +204,27 @@ class TestWrapper(unittest.TestCase):
             func.setName("hello")
             self.assertEqual("hello", func.name)
 
+    def testNativeFunctionName(self):
+        class Global(spiv.JSClass):
+            def hello(self, name):
+                return "Hello " + name
+
+        def standalone():
+            return 1
+
+        with spiv.JSContext(Global()) as ctxt:
+            ctxt.locals.standalone = standalone
+
+            self.assertEqual("hello", ctxt.eval("hello.name"))
+            self.assertEqual(
+                "function hello() { [native code] }", ctxt.eval("hello.toString()")
+            )
+            self.assertEqual(
+                "function standalone() { [native code] }",
+                ctxt.eval("standalone.toString()"),
+            )
+            self.assertEqual("Hello World", ctxt.eval("hello('World')"))
+
     def testCall(self):
         class Hello:
             def __call__(self, name):

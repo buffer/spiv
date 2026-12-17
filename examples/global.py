@@ -13,7 +13,7 @@ class Global(V8.JSClass):
 with V8.JSContext(Global()) as ctxt:
     print(ctxt.eval("version"))  # 1.0
     print(ctxt.eval("hello('World')"))  # Hello World
-    print(ctxt.eval("hello.toString()"))  # function () { [native code] }
+    print(ctxt.eval("hello.toString()"))  # function hello() { [native code] }
 
 # "simulate" a browser, defining the js 'window' object in python
 # see https://github.com/buffer/thug for a robust implementation
