@@ -119,9 +119,7 @@ def get_libboost_python_name():
     return BOOST_PYTHON_UBUNTU_MATRIX[release]
 
 
-SPIV_BOOST_PYTHON = os.getenv(
-    "SPIV_BOOST_PYTHON", default=get_libboost_python_name()
-)
+SPIV_BOOST_PYTHON = os.getenv("SPIV_BOOST_PYTHON", default=get_libboost_python_name())
 
 if os.name in ("nt",):
     include_dirs.add(os.path.join(V8_HOME, "include"))

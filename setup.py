@@ -13,9 +13,6 @@ from settings import *
 
 log = logging.getLogger()
 
-ICU_DATA_PACKAGE_FOLDER = os.path.join(os.pardir, os.pardir, "spiv-icu")
-ICU_DATA_V8_FILE_PATH = os.path.join("v8", "out.gn", "x64.release.sample", "icudtl.dat")
-
 
 def exec_cmd(cmdline, *args, **kwargs):
     msg = kwargs.get("msg")
@@ -29,9 +26,10 @@ def exec_cmd(cmdline, *args, **kwargs):
 
     proc = subprocess.Popen(
         cmdline,
-        shell=kwargs.get(
-            "shell", True
-        ),  # nosemgrep: python.lang.security.audit.subprocess-shell-true.subprocess-shell-true
+        shell=kwargs.get(  # nosemgrep: python.lang.security.audit.subprocess-shell-true.subprocess-shell-true
+            "shell",
+            True,
+        ),
         cwd=cwd,
         env=kwargs.get("env"),
         stdout=subprocess.PIPE if output else None,
