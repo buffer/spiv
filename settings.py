@@ -223,9 +223,6 @@ if platform.system() == "Linux":
         "arm64" if platform.machine().lower() in ("aarch64", "arm64") else "x64"
     )
     GN_ARGS += f' target_cpu="{arch}" v8_target_cpu="{arch}"'
-    if arch == "x64":
-        extra_compile_args.append("-Wno-ctad-maybe-unsupported")
-        extra_compile_args.append("-Wno-deprecated-declarations")
 
 include_dirs = list(include_dirs)
 library_dirs = list(library_dirs)
