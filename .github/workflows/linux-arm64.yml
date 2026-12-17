@@ -41,14 +41,20 @@ jobs:
             v8/out.gn/x64.release.sample/icudtl.dat
             v8/include
           key: linux-arm64-build-v8-v1-${{ steps.v8-hash.outputs.hash }}
-      - name: Install arm64 sysroot
+      - name: Install arm64 cross toolchain
         if: ${{ steps.restore-v8.outputs.cache-hit != 'true' }}
         run: |
-          # Debian arm64 sysroot (headers + libs of the target) used for cross-compiling.
-          # If setup.py / gclient already fetches it (target_cpu = ['arm64'] in .gclient),
-          # this is a no-op.
-          python3 v8/build/linux/sysroot_scripts/install-sysroot.py --arch=arm64
-          ls -d v8/build/linux/debian_*_arm64-sysroot
+          # Chromium's arm64 sysroot has an old libstdc++ (GCC 10, no std::bit_cast),
+          # so build with use_sysroot=false against Ubuntu's arm64 cross libs
+          # (GCC 13 libstdc++, same as the native ARM64 wheel runner).
+          # clang (--target=aarch64-linux-gnu) finds them in /usr/lib/gcc-cross
+          # and /usr/aarch64-linux-gnu.
+          sudo apt-get update
+          sudo apt-get install -y \
+            gcc-aarch64-linux-gnu g++-aarch64-linux-gnu \
+            libstdc++-13-dev-arm64-cross libc6-dev-arm64-cross
+          ls /usr/lib/gcc-cross/aarch64-linux-gnu/
+          ls /usr/aarch64-linux-gnu/include | head
       - name: Build Google V8
         id: build-v8
         if: ${{ steps.restore-v8.outputs.cache-hit != 'true' }}

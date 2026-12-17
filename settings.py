@@ -223,11 +223,8 @@ if platform.system() == "Linux":
         "arm64" if platform.machine().lower() in ("aarch64", "arm64") else "x64"
     )
     GN_ARGS += f' target_cpu="{arch}" v8_target_cpu="{arch}"'
-    if arch == "arm64":
-        # Cross-compiling: use the arm64 Debian sysroot instead of host x64 headers/libs
-        GN_ARGS = re.sub(r"use_sysroot\s*=\s*false", "use_sysroot=true", GN_ARGS)
-        if "use_sysroot" not in GN_ARGS:
-            GN_ARGS += " use_sysroot=true"
+    if arch == "x64":
+        GN_ARGS += ' extra_cflags=["-Wno-ctad-maybe-unsupported"]'
 
 include_dirs = list(include_dirs)
 library_dirs = list(library_dirs)
