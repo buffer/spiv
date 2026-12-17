@@ -224,8 +224,8 @@ if platform.system() == "Linux":
     )
     GN_ARGS += f' target_cpu="{arch}" v8_target_cpu="{arch}"'
     if arch == "x64":
-        os.environ["CCC_OVERRIDE_OPTIONS"] = "+-Wno-ctad-maybe-unsupported"
-
+        extra_compile_args.append("-Wno-ctad-maybe-unsupported")
+        extra_compile_args.append("-Wno-deprecated-declarations")
 
 include_dirs = list(include_dirs)
 library_dirs = list(library_dirs)
