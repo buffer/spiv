@@ -179,7 +179,7 @@ elif os.name in ("posix",):
         os.environ["AR"] = "llvm-ar"
         os.environ["NM"] = "llvm-nm"
         os.environ["RANLIB"] = "llvm-ranlib"
-        os.environ["ARCHFLAGS"] = "-arch x86_64"
+        # os.environ["ARCHFLAGS"] = "-arch x86_64"
 
         libraries.append("rt")
         libraries.append("atomic")
@@ -224,7 +224,8 @@ if platform.system() == "Linux":
     )
     GN_ARGS += f' target_cpu="{arch}" v8_target_cpu="{arch}"'
     if arch == "x64":
-        GN_ARGS += ' extra_cflags=["-Wno-ctad-maybe-unsupported"]'
+        os.environ["CCC_OVERRIDE_OPTIONS"] = "+-Wno-ctad-maybe-unsupported"
+
 
 include_dirs = list(include_dirs)
 library_dirs = list(library_dirs)
