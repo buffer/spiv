@@ -28,27 +28,12 @@ jobs:
           echo "::group::Clone Google V8"
           python setup.py checkout_v8
           echo "::endgroup::"
-      - name: Install LLVM (arm64)
+      - name: Check bundled toolchain
         run: |
-          wget https://apt.llvm.org/llvm.sh
-          chmod +x llvm.sh
-          sudo ./llvm.sh 21
-          sudo apt-get install -y lld-21
-      - name: Install clang runtime (arm64)
-        run: |
-          sudo apt-get install -y libclang-rt-21-dev
-          RES=$(/usr/lib/llvm-21/bin/clang --print-resource-dir)
-          echo "resource dir: $RES"
-          find "$RES" -name 'libclang_rt.builtins*'
-      - name: Fix clang runtime layout (arm64)
-        run: |
-          RES=$(/usr/lib/llvm-21/bin/clang --print-resource-dir)
-          DST="$RES/lib/aarch64-unknown-linux-gnu"
-          if [ ! -e "$DST/libclang_rt.builtins.a" ]; then
-            sudo mkdir -p "$DST"
-          sudo ln -s "$RES/lib/linux/libclang_rt.builtins-aarch64.a" "$DST/libclang_rt.builtins.a"
-          fi
-          ls -l "$DST"
+          uname -m
+          python -c "import platform,sys; print(platform.machine(), sys.executable)"
+          file v8/third_party/llvm-build/Release+Asserts/bin/clang++
+          cat v8/third_party/llvm-build/Release+Asserts/cr_build_revision || true
       - name: Restore Google V8 from cache
         id: restore-v8
         uses: actions/cache/restore@main

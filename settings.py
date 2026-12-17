@@ -221,8 +221,6 @@ if platform.system() == "Linux":
     machine = platform.machine().lower()
     if machine in ("aarch64", "arm64"):
         GN_ARGS += ' target_cpu="arm64" v8_target_cpu="arm64"'
-        GN_ARGS += ' clang_base_path="/usr/lib/llvm-21"'
-        GN_ARGS += ' clang_version="21"'
     else:
         GN_ARGS += ' target_cpu="x64" v8_target_cpu="x64"'
 
