@@ -16,7 +16,7 @@ that in my spare time and decided to rebrand it as spiv, a fitting partner in cr
 in 2011 and still maintain.
 
 spiv links with Google V8 built as a static library and currently builds on Linux x64,
-MacOS ARM64, MacOS x64 and Windows x64.
+Linux ARM64, MacOS ARM64, MacOS x64 and Windows x64.
 
 # Usage Examples
 

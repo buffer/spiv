@@ -1,5 +1,6 @@
 import os
 import platform
+import re
 import sys
 
 SPIV_HOME = os.path.dirname(os.path.realpath(__file__))
@@ -178,13 +179,13 @@ elif os.name in ("posix",):
         os.environ["AR"] = "llvm-ar"
         os.environ["NM"] = "llvm-nm"
         os.environ["RANLIB"] = "llvm-ranlib"
-        os.environ["ARCHFLAGS"] = "-arch x86_64"
 
         libraries.append("rt")
         libraries.append("atomic")
 
         extra_compile_args.append("-std=c++2a")
         extra_compile_args.append("-Wno-comment")
+        extra_compile_args.append("-Wno-invalid-constexpr")
 
         extra_link_args.append("-L/usr/lib/x86_64-linux-gnu")
         extra_link_args.append("-L/usr/local/lib")
@@ -217,8 +218,17 @@ if platform.system() == "Windows":
 
 GN_ARGS = " ".join(f"{key}={value}" for key, value in gn_args.items())
 
-if platform.system() in ("Linux",):
-    GN_ARGS += ' target_cpu="x64" v8_target_cpu="x64"'
+if platform.system() == "Linux":
+    CXX_WARNING_FLAGS = [
+        "-Wno-ctad-maybe-unsupported",
+        "-Wno-deprecated-declarations",
+    ]
+    GN_ARGS += ' extra_cxxflags="%s"' % " ".join(CXX_WARNING_FLAGS)
+
+    arch = os.environ.get("TARGET_ARCH") or (
+        "arm64" if platform.machine().lower() in ("aarch64", "arm64") else "x64"
+    )
+    GN_ARGS += f' target_cpu="{arch}" v8_target_cpu="{arch}"'
 
 include_dirs = list(include_dirs)
 library_dirs = list(library_dirs)
