@@ -1,6 +1,7 @@
 """spiv."""
 
 import collections.abc
+import errno
 import os
 import re
 import sys
@@ -409,6 +410,10 @@ def icu_sync():
                     fd.write(__version__)
             except PermissionError:
                 pass
+            except OSError as e:
+                # Do not raise the exception in case of a read-only filesystem
+                if getattr(e, "errno", None) != errno.EROFS:
+                    raise
 
 
 icu_sync()
