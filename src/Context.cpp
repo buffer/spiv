@@ -19,6 +19,10 @@ void CContext::Expose(void)
 
     .add_property("locked", &CIsolate::IsLocked)
 
+    .def("__eq__", &CIsolate::Equals)
+    .def("__hash__", &CIsolate::Hash)
+    .def("__repr__", &CIsolate::Repr)
+
     .def("GetCurrentStackTrace", &CIsolate::GetCurrentStackTrace)
 
     .def("enter", &CIsolate::Enter,

@@ -14,3 +14,42 @@ class TestIsolate(unittest.TestCase):
     def testEnterLeave(self):
         with spiv.JSIsolate() as isolate:
             self.assertIsNotNone(isolate.current)
+
+    def testCurrentIdentity(self):
+        default = spiv.JSIsolate.current
+
+        isolate1 = spiv.JSIsolate()
+        isolate2 = spiv.JSIsolate()
+
+        # Creating isolates does not change the entered one
+        self.assertEqual(default, spiv.JSIsolate.current)
+
+        isolate1.enter()
+        current1 = spiv.JSIsolate.current
+        self.assertNotEqual(default, current1)
+        self.assertEqual(current1, spiv.JSIsolate.current)
+
+        isolate2.enter()
+        current2 = spiv.JSIsolate.current
+        self.assertNotEqual(current1, current2)
+        self.assertNotEqual(default, current2)
+        self.assertEqual(len({default, current1, current2}), 3)
+
+        isolate2.leave()
+        self.assertEqual(current1, spiv.JSIsolate.current)
+
+        isolate1.leave()
+        self.assertEqual(default, spiv.JSIsolate.current)
+
+    def testCurrentRepr(self):
+        isolate1 = spiv.JSIsolate()
+        isolate2 = spiv.JSIsolate()
+
+        isolate1.enter()
+        repr1 = repr(spiv.JSIsolate.current)
+        isolate2.enter()
+        repr2 = repr(spiv.JSIsolate.current)
+        isolate2.leave()
+        self.assertNotEqual(repr1, repr2)
+        self.assertEqual(repr1, repr(spiv.JSIsolate.current))
+        isolate1.leave()
