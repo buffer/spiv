@@ -85,3 +85,21 @@ class TestThread(unittest.TestCase):
             t.join()
 
         self.assertEqual(20, len(g.result))
+
+    @pytest.mark.order(3)
+    def testContextInThreadWithoutExplicitIsolate(self):
+        results = []
+
+        def run():
+            with spiv.JSContext() as ctxt:
+                results.append(ctxt.eval("1+1"))
+
+            # a second context in the same thread must work as well
+            with spiv.JSContext() as ctxt:
+                results.append(ctxt.eval("2+2"))
+
+        t = threading.Thread(target=run)
+        t.start()
+        t.join()
+
+        self.assertEqual([2, 4], results)

@@ -5,6 +5,7 @@ import errno
 import os
 import re
 import sys
+import threading
 from importlib.resources import files
 from typing import ClassVar
 
@@ -158,8 +159,31 @@ JSFunction = _spiv.JSFunction
 JSPlatform = _spiv.JSPlatform
 
 
+_thread_local = threading.local()
+
+
+def _ensure_thread_isolate():
+    """Make sure the calling thread has an entered V8 isolate.
+
+    V8 keeps the "current isolate" in thread-local storage and the default
+    isolate is only entered by the thread that imported this module. Any other
+    thread has no current isolate, so creating a JSLocker or JSContext there
+    dereferences a NULL isolate and segfaults. Lazily create (and enter) one
+    isolate per thread, reused for every later context created by that thread.
+    """
+    if _spiv.JSIsolate.current is not None:
+        return
+
+    isolate = getattr(_thread_local, "isolate", None)
+    if isolate is None:
+        isolate = _thread_local.isolate = _spiv.JSIsolate()
+
+    isolate.enter()
+
+
 class JSLocker(_spiv.JSLocker):
     def __enter__(self):
+        _ensure_thread_isolate()
         self.enter()
 
         if JSContext.entered:
@@ -351,6 +375,8 @@ class JSIsolate(_spiv.JSIsolate):
 
 class JSContext(_spiv.JSContext):
     def __init__(self, obj=None, ctxt=None):
+        _ensure_thread_isolate()
+
         self.lock = JSLocker()
         self.lock.enter()
 
