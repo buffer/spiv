@@ -1,0 +1,6 @@
+include settings.py
+include LICENSE.txt
+prune v8
+prune depot_tools
+prune build
+prune dist

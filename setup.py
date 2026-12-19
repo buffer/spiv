@@ -1,13 +1,16 @@
 import logging
+import os
 import re
 import shutil
 import subprocess  # nosemgrep: gitlab.bandit.B404
 import sys
 
 from setuptools import Extension, setup
+from setuptools.command.bdist_wheel import bdist_wheel
 from setuptools.command.build_ext import build_ext
 from setuptools.command.install import install
-from wheel.bdist_wheel import bdist_wheel
+
+sys.path.insert(0, os.getcwd())
 
 from settings import *
 
@@ -361,7 +364,6 @@ setup(
     license="Apache-2.0",
     py_modules=["spiv"],
     ext_modules=[spiv],
-    setup_requires=["wheel"],
     data_files=[
         (
             ICU_DATA_PACKAGE_FOLDER,
