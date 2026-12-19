@@ -408,6 +408,10 @@ def icu_sync():
         if not os.path.exists(version_file):
             continue
 
+        # A stale version file without the data file must not skip the sync
+        if not os.path.exists(os.path.join(folder, "icudtl.dat")):
+            continue
+
         with open(version_file, encoding="utf-8", mode="r") as fd:
             version = fd.read()
 

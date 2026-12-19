@@ -16,7 +16,7 @@ private:
     constexpr static const char *icu_data_system = ICU_DATA_SYSTEM;
     constexpr static const char *icu_data_user = ICU_DATA_USER;
 
-    const char *GetICUDataFile();
+    std::string GetICUDataFile();
 
     std::string argv;
 public:

@@ -1,3 +1,8 @@
+#include <Python.h>
+
+#include <cstdlib>
+#include <string>
+
 #include "libplatform/libplatform.h"
 
 #include "Platform.h"
@@ -10,7 +15,21 @@ void CPlatform::Init()
     if(inited)
         return;
 
-    v8::V8::InitializeICUDefaultLocation(argv.c_str(), GetICUDataFile());
+    const std::string icu_data_file = GetICUDataFile();
+
+    bool icu_ok = false;
+    if (!icu_data_file.empty())
+        icu_ok = v8::V8::InitializeICU(icu_data_file.c_str());
+
+    if (!icu_ok)
+        icu_ok = v8::V8::InitializeICUDefaultLocation(argv.c_str(), nullptr);
+
+    if (!icu_ok)
+        PyErr_WarnEx(PyExc_RuntimeWarning,
+                     "spiv: unable to load ICU data (icudtl.dat); "
+                     "Intl APIs and locale-aware functions will crash V8",
+                     1);
+
     v8::V8::InitializeExternalStartupData(argv.c_str());
 
     platform = v8::platform::NewDefaultPlatform();
@@ -21,46 +40,50 @@ void CPlatform::Init()
     inited = true;
 }
 
-const char * CPlatform::GetICUDataFile()
+static bool FileIsReadable(const boost::filesystem::path &path)
+{
+    std::ifstream ifile(path.string(), std::ios::binary);
+    return ifile.good();
+}
+
+std::string CPlatform::GetICUDataFile()
 {
 #if defined(_WIN32) || defined (_WIN64)
-    boost::filesystem::path icu_data_path = getenv("APPDATA");
+    const char *home_env = getenv("APPDATA");
 #else
-    boost::filesystem::path icu_data_path = getenv("HOME");
+    const char *home_env = getenv("HOME");
 #endif
-    if (icu_data_user == nullptr)
-        return nullptr;
 
-    if (boost::filesystem::is_directory(icu_data_path)) {
-        icu_data_path /= icu_data_user;
+    if (icu_data_user != nullptr && home_env != nullptr) {
+        boost::filesystem::path icu_data_path = home_env;
 
-        std::string icu_data_path_str = icu_data_path.string();
-        const char *icu_data_path_ptr = icu_data_path_str.c_str();
+        if (boost::filesystem::is_directory(icu_data_path)) {
+            icu_data_path /= icu_data_user;
 
-        std::ifstream ifile(icu_data_path_ptr);
-        if (ifile.good())
-            return icu_data_path_ptr;
+            if (FileIsReadable(icu_data_path))
+                return icu_data_path.string();
+        }
     }
 
     if (icu_data_system != nullptr) {
 #if defined(_WIN32) || defined (_WIN64)
-        boost::filesystem::path icu_windows_data_path = getenv("PROGRAMDATA");
-        if (boost::filesystem::is_directory(icu_windows_data_path)) {
-            icu_windows_data_path /= icu_data_system;
+        const char *programdata_env = getenv("PROGRAMDATA");
 
-            std::string icu_windows_data_path_str = icu_windows_data_path.string();
-            const char *icu_windows_data_path_ptr = icu_windows_data_path_str.c_str();
+        if (programdata_env != nullptr) {
+            boost::filesystem::path icu_windows_data_path = programdata_env;
 
-            std::ifstream ifile(icu_windows_data_path_ptr);
-            if (ifile.good())
-                return icu_windows_data_path_ptr;
+            if (boost::filesystem::is_directory(icu_windows_data_path)) {
+                icu_windows_data_path /= icu_data_system;
+
+                if (FileIsReadable(icu_windows_data_path))
+                    return icu_windows_data_path.string();
+            }
         }
 #else
-        std::ifstream ifile(icu_data_system);
-        if (ifile.good())
+        if (FileIsReadable(icu_data_system))
             return icu_data_system;
 #endif
     }
 
-    return nullptr;
+    return std::string();
 }

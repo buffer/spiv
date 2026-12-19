@@ -4,6 +4,8 @@ import os
 import sys
 import unittest
 
+import spiv
+
 ICU_DATA_FOLDERS_UNIX = (
     "/usr/share/spiv",
     os.path.expanduser("~/.local/share/spiv"),
@@ -32,3 +34,15 @@ class TestICU(unittest.TestCase):
     def testIcu(self):
         icu_paths = (os.path.join(folder, "icudtl.dat") for folder in icu_data_folders)
         self.assertTrue(any(os.path.exists(icu) for icu in icu_paths))
+
+    def testIntlDateTimeFormat(self):
+        # Regression test for cloudflare/stpyv8#125: this used to crash the
+        # whole process with "Fatal process out of memory:
+        # DateTimePatternGeneratorCache::CreateGenerator" when ICU data
+        # failed to load.
+        with spiv.JSContext() as ctxt:
+            self.assertTrue(ctxt.eval("new Intl.DateTimeFormat().format(new Date(0))"))
+            self.assertEqual(
+                ctxt.eval("new Date(0).toLocaleDateString('en-US', {timeZone: 'UTC'})"),
+                "1/1/1970",
+            )
