@@ -380,10 +380,15 @@ class JSContext(_spiv.JSContext):
         self.lock = JSLocker()
         self.lock.enter()
 
-        if ctxt:
-            _spiv.JSContext.__init__(self, ctxt)
-        else:
-            _spiv.JSContext.__init__(self, obj)
+        try:
+            if ctxt:
+                _spiv.JSContext.__init__(self, ctxt)
+            else:
+                _spiv.JSContext.__init__(self, obj)
+        except BaseException:
+            self.lock.leave()
+            self.lock = None
+            raise
 
     def __enter__(self):
         self.enter()
@@ -392,11 +397,10 @@ class JSContext(_spiv.JSContext):
     def __exit__(self, exc_type, exc_value, traceback):
         self.leave()
 
-        if hasattr(JSLocker, "lock"):
-            self.lock.leave()
+        lock = getattr(self, "lock", None)
+        if lock is not None:
+            lock.leave()
             self.lock = None
-
-        del self
 
 
 def icu_sync():
