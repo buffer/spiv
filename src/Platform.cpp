@@ -1,5 +1,10 @@
 #include <Python.h>
 
+// pyconfig.h defines COMPILER on Windows, which collides with v8::StateTag::COMPILER
+#ifdef COMPILER
+#undef COMPILER
+#endif
+
 #include <cstdlib>
 #include <string>
 
