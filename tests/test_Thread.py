@@ -1,6 +1,5 @@
 """test_Thread."""
 
-import sys
 import threading
 import time
 import unittest
@@ -88,10 +87,6 @@ class TestThread(unittest.TestCase):
         self.assertEqual(20, len(g.result))
 
     @pytest.mark.order(3)
-    @pytest.mark.skipif(
-        sys.platform == "win32",
-        reason="access violation with implicit per-thread isolate",
-    )
     def testContextInThreadWithoutExplicitIsolate(self):
         results = []
 
