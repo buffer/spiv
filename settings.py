@@ -7,7 +7,7 @@ DEPOT_HOME = os.environ.get("DEPOT_HOME", os.path.join(SPIV_HOME, "depot_tools")
 V8_HOME = os.environ.get("V8_HOME", os.path.join(SPIV_HOME, "v8"))
 
 V8_GIT_URL = "https://chromium.googlesource.com/v8/v8.git"
-V8_GIT_TAG = "15.9.128.52"
+V8_GIT_TAG = "15.9.128.73"
 DEPOT_GIT_URL = "https://chromium.googlesource.com/chromium/tools/depot_tools.git"
 SPIV_VERSION = V8_GIT_TAG
 
