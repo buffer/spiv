@@ -1,6 +1,5 @@
 import os
 import platform
-import re
 import sys
 
 SPIV_HOME = os.path.dirname(os.path.realpath(__file__))
@@ -223,7 +222,8 @@ if platform.system() == "Linux":
         "-Wno-ctad-maybe-unsupported",
         "-Wno-deprecated-declarations",
     ]
-    GN_ARGS += ' extra_cxxflags="%s"' % " ".join(CXX_WARNING_FLAGS)
+
+    GN_ARGS += ' extra_cxxflags="{}"'.format(" ".join(CXX_WARNING_FLAGS))
 
     arch = os.environ.get("TARGET_ARCH") or (
         "arm64" if platform.machine().lower() in ("aarch64", "arm64") else "x64"
