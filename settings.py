@@ -1,6 +1,5 @@
 import os
 import platform
-import re
 import sys
 
 SPIV_HOME = os.path.dirname(os.path.realpath(__file__))
@@ -8,7 +7,7 @@ DEPOT_HOME = os.environ.get("DEPOT_HOME", os.path.join(SPIV_HOME, "depot_tools")
 V8_HOME = os.environ.get("V8_HOME", os.path.join(SPIV_HOME, "v8"))
 
 V8_GIT_URL = "https://chromium.googlesource.com/v8/v8.git"
-V8_GIT_TAG = "15.9.128.52"
+V8_GIT_TAG = "15.9.128.73"
 DEPOT_GIT_URL = "https://chromium.googlesource.com/chromium/tools/depot_tools.git"
 SPIV_VERSION = V8_GIT_TAG
 
@@ -223,7 +222,8 @@ if platform.system() == "Linux":
         "-Wno-ctad-maybe-unsupported",
         "-Wno-deprecated-declarations",
     ]
-    GN_ARGS += ' extra_cxxflags="%s"' % " ".join(CXX_WARNING_FLAGS)
+
+    GN_ARGS += ' extra_cxxflags="{}"'.format(" ".join(CXX_WARNING_FLAGS))
 
     arch = os.environ.get("TARGET_ARCH") or (
         "arm64" if platform.machine().lower() in ("aarch64", "arm64") else "x64"
