@@ -4,26 +4,25 @@
 #include "Context.h"
 #include "Utils.h"
 
-
-class CLocker
-{
+class CLocker {
     static bool s_preemption;
 
     std::unique_ptr<v8::Locker> m_locker;
     CIsolatePtr m_isolate;
+
 public:
     CLocker() {}
-    CLocker(CIsolatePtr isolate) : m_isolate(isolate) {}
-    ~CLocker()
-    {
-        if (NULL != m_locker.get())
+
+    CLocker(CIsolatePtr isolate)
+        : m_isolate(isolate) {}
+
+    ~CLocker() {
+        if (NULL != m_locker.get()) {
             m_locker.release();
+        }
     }
 
-    bool entered(void)
-    {
-        return NULL != m_locker.get();
-    }
+    bool entered(void) { return NULL != m_locker.get(); }
 
     void enter(void);
     void leave(void);
@@ -33,29 +32,24 @@ public:
     static void Expose(void);
 };
 
-
-class CUnlocker
-{
+class CUnlocker {
     std::unique_ptr<v8::Unlocker> m_unlocker;
-public:
-    bool entered(void) {
-        return NULL != m_unlocker.get();
-    }
 
-    void enter(void)
-    {
+public:
+    bool entered(void) { return NULL != m_unlocker.get(); }
+
+    void enter(void) {
         Py_BEGIN_ALLOW_THREADS
 
-        m_unlocker.reset(new v8::Unlocker(v8::Isolate::GetCurrent()));
+            m_unlocker.reset(new v8::Unlocker(v8::Isolate::GetCurrent()));
 
         Py_END_ALLOW_THREADS
     }
 
-    void leave(void)
-    {
+    void leave(void) {
         Py_BEGIN_ALLOW_THREADS
 
-        m_unlocker.reset();
+            m_unlocker.reset();
 
         Py_END_ALLOW_THREADS
     }

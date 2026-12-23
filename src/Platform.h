@@ -6,22 +6,23 @@
 
 #include "Config.h"
 
-
-class CPlatform
-{
+class CPlatform {
 private:
     static bool inited;
     static std::unique_ptr<v8::Platform> platform;
 
-    constexpr static const char *icu_data_system = ICU_DATA_SYSTEM;
-    constexpr static const char *icu_data_user = ICU_DATA_USER;
+    constexpr static const char* icu_data_system = ICU_DATA_SYSTEM;
+    constexpr static const char* icu_data_user = ICU_DATA_USER;
 
     std::string GetICUDataFile();
 
     std::string argv;
+
 public:
-    CPlatform() : argv(std::string()) {};
-    CPlatform(std::string argv0) : argv(argv0) {};
+    CPlatform()
+        : argv(std::string()) {};
+    CPlatform(std::string argv0)
+        : argv(argv0) {};
     ~CPlatform() {};
     void Init();
 };
