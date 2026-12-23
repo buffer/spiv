@@ -218,13 +218,6 @@ if platform.system() == "Windows":
 GN_ARGS = " ".join(f"{key}={value}" for key, value in gn_args.items())
 
 if platform.system() == "Linux":
-    CXX_WARNING_FLAGS = [
-        "-Wno-ctad-maybe-unsupported",
-        "-Wno-deprecated-declarations",
-    ]
-
-    GN_ARGS += ' extra_cxxflags="{}"'.format(" ".join(CXX_WARNING_FLAGS))
-
     arch = os.environ.get("TARGET_ARCH") or (
         "arm64" if platform.machine().lower() in ("aarch64", "arm64") else "x64"
     )
