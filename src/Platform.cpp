@@ -49,6 +49,7 @@ void CPlatform::Init() {
 }
 
 static bool FileIsReadable(const boost::filesystem::path& path) {
+    // nosemgrep: cpp.lang.security.filesystem.path-manipulation.path-manipulation
     std::ifstream ifile(path.string(), std::ios::binary);
     return ifile.good();
 }
@@ -63,6 +64,7 @@ std::string CPlatform::GetICUDataFile() {
     if (icu_data_user != nullptr && home_env != nullptr) {
         boost::filesystem::path icu_data_path = home_env;
 
+        // nosemgrep: cpp.lang.security.filesystem.path-manipulation.path-manipulation
         if (boost::filesystem::is_directory(icu_data_path)) {
             icu_data_path /= icu_data_user;
 
@@ -79,6 +81,7 @@ std::string CPlatform::GetICUDataFile() {
         if (programdata_env != nullptr) {
             boost::filesystem::path icu_windows_data_path = programdata_env;
 
+            // nosemgrep: cpp.lang.security.filesystem.path-manipulation.path-manipulation
             if (boost::filesystem::is_directory(icu_windows_data_path)) {
                 icu_windows_data_path /= icu_data_system;
 

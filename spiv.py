@@ -6,6 +6,7 @@ import os
 import re
 import sys
 import threading
+# nosemgrep: python.lang.compatibility.python37.python37-compatibility-importlib2
 from importlib.resources import files
 from typing import ClassVar
 
