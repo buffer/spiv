@@ -1,6 +1,9 @@
 import os
 import platform
+import shutil
+import subprocess
 import sys
+from pathlib import Path
 
 SPIV_HOME = os.path.dirname(os.path.realpath(__file__))
 DEPOT_HOME = os.environ.get("DEPOT_HOME", os.path.join(SPIV_HOME, "depot_tools"))
@@ -121,6 +124,40 @@ def get_libboost_python_name():
 
 SPIV_BOOST_PYTHON = os.getenv("SPIV_BOOST_PYTHON", default=get_libboost_python_name())
 
+
+def find_boost_osx():
+    """Return the Boost install prefix or None if not found."""
+    candidates = []
+
+    if shutil.which("brew"):
+        result = subprocess.run(
+            ["brew", "--prefix", "boost"],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+
+        if result.returncode == 0:
+            candidates.append(Path(result.stdout.strip()))
+
+    candidates += [
+        Path("/opt/homebrew"),
+        Path("/usr/local"),
+        Path("/opt/local"),
+    ]
+
+    candidates += sorted(
+        Path("/opt/local/libexec/boost").glob("*"),
+        reverse=True,
+    )
+
+    for prefix in candidates:
+        if (prefix / "include" / "boost" / "version.hpp").is_file():
+            return prefix
+
+    return None
+
+
 if os.name in ("nt",):
     include_dirs.add(os.path.join(V8_HOME, "include"))
     library_dirs.add(os.path.join(V8_HOME, "out.gn", "x64.release.sample", "obj"))
@@ -199,7 +236,12 @@ elif os.name in ("posix",):
         extra_link_args.append("-stdlib=libc++")
         extra_link_args.append("-headerpad_max_install_names")
 
-        # include_dirs.add("/opt/homebrew/Cellar/boost/1.92.0_1/include")
+        # This code is required just for local OSX builds in order
+        # to find boost library includes
+        if os.getenv("GITHUB_ACTIONS") != "true":
+            boost = find_boost_osx()
+            if boost:
+                include_dirs.add(boost / "include")
 
 
 if os.environ.get("SPIV_DEBUG"):
