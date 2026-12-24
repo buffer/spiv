@@ -5,7 +5,9 @@ import errno
 import os
 import re
 import sys
+import tempfile
 import threading
+
 # nosemgrep: python.lang.compatibility.python37.python37-compatibility-importlib2
 from importlib.resources import files
 from typing import ClassVar
@@ -404,6 +406,20 @@ class JSContext(_spiv.JSContext):
             self.lock = None
 
 
+def _write_atomic(path, data, mode):
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path), suffix=".tmp")
+
+    try:
+        with os.fdopen(fd, mode=mode) as fp:
+            fp.write(data)
+
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+
+
 def icu_sync():
     for folder in icu_data_folders:
         if not folder or not os.path.exists(folder):
@@ -435,14 +451,21 @@ def icu_sync():
         data = f.read_bytes()
 
         for folder in icu_data_folders:
+            if not folder:
+                continue
+
             try:
                 os.makedirs(folder, exist_ok=True)
-                with open(os.path.join(folder, "icudtl.dat"), mode="wb") as fd:
-                    fd.write(data)
-
-                version_file = os.path.join(folder, "spiv-version.txt")
-                with open(version_file, encoding="utf-8", mode="w") as fd:
-                    fd.write(__version__)
+                _write_atomic(
+                    path=os.path.join(folder, "icudtl.dat"),
+                    data=data,
+                    mode="wb",
+                )
+                _write_atomic(
+                    path=os.path.join(folder, "spiv-version.txt"),
+                    data=__version__.encode("utf-8"),
+                    mode="w",
+                )
             except PermissionError:
                 pass
             except OSError as e:
