@@ -463,7 +463,7 @@ def icu_sync():
                 )
                 _write_atomic(
                     path=os.path.join(folder, "spiv-version.txt"),
-                    data=__version__.encode("utf-8"),
+                    data=__version__,
                     mode="w",
                 )
             except PermissionError:
