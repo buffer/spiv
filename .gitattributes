@@ -1,3 +1,6 @@
 *.cpp text eol=lf
 *.h   text eol=lf
+*.py  text eol=lf
+*.rst text eol=lf
+*.bat text eol=crlf
 .clang-format text eol=lf
