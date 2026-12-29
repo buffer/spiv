@@ -23,6 +23,21 @@ def convert(obj):
 
 
 class TestWrapper(unittest.TestCase):
+    def testUnicodeAttributeNames(self):
+        with spiv.JSContext() as ctxt:
+            obj = ctxt.eval("({})")
+
+            # ASCII, accented, BMP, non-BMP and empty string
+            for name in ["plain", "città", "变量", "𠮷", ""]:
+                self.assertFalse(name in obj)
+
+                setattr(obj, name, 42)
+                self.assertTrue(name in obj)
+                self.assertEqual(42, getattr(obj, name))
+
+                delattr(obj, name)
+                self.assertFalse(name in obj)
+
     def testObject(self):
         with spiv.JSContext() as ctxt:
             o = ctxt.eval("new Object()")
