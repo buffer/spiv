@@ -202,6 +202,7 @@ public:
 
     const std::string GetName(void) const;
     void SetName(const std::string& name);
+    void SetAttr(const std::string& name, py::object value);
 
     int GetLineNumber(void) const;
     int GetColumnNumber(void) const;

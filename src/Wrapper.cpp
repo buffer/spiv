@@ -103,6 +103,7 @@ void CWrapper::Expose(void) {
              (py::arg("args") = py::list(), py::arg("kwds") = py::dict()),
              "Performs a binding method call using the parameters.")
 
+        .def("__setattr__", &CJavascriptFunction::SetAttr)
         .def("setName", &CJavascriptFunction::SetName)
 
         .add_property("name", &CJavascriptFunction::GetName, &CJavascriptFunction::SetName,
@@ -1835,6 +1836,15 @@ void CJavascriptFunction::SetName(const std::string& name) {
     func->SetName(
         v8::String::NewFromUtf8(isolate, name.c_str(), v8::NewStringType::kNormal, name.size())
             .ToLocalChecked());
+}
+
+void CJavascriptFunction::SetAttr(const std::string& name, py::object value) {
+    if (name == "name") {
+        SetName(py::extract<std::string>(value));
+        return;
+    }
+
+    CJavascriptObject::SetAttr(name, value);
 }
 
 int CJavascriptFunction::GetLineNumber(void) const {

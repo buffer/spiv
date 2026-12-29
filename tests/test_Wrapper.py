@@ -210,14 +210,11 @@ class TestWrapper(unittest.TestCase):
             self.assertEqual(0, func.linenum)
             self.assertEqual(14, func.colnum)
 
-            # FIXME
-            # Why the setter doesn't work?
-            #
-            # func.name = "hello"
-            # self.assertEqual("hello", func.name)
-
-            func.setName("hello")
+            func.name = "hello"
             self.assertEqual("hello", func.name)
+
+            func.setName("world")
+            self.assertEqual("world", func.name)
 
     def testNativeFunctionName(self):
         class Global(spiv.JSClass):
