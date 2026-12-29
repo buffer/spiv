@@ -134,7 +134,7 @@ class TestContext(unittest.TestCase):
             self.assertTrue(isinstance(spy, spiv.JSFunction))
 
             # Create another function accessing global objects.
-            env1.eval("spy2 = function(){return 123;}")
+            env1.eval("spy2 = function(){return this.Array;}")
 
             spy2 = env1.locals.spy2
 
@@ -148,9 +148,13 @@ class TestContext(unittest.TestCase):
                 result = spy.apply(env2.locals)
                 self.assertTrue(isinstance(result, spiv.JSFunction))
 
+            # Same token, so env1 code may access the global object of env2.
+            with env2:
+                result = spy2.apply(env2.locals)
+                self.assertTrue(isinstance(result, spiv.JSFunction))
+
             env2.securityToken = "bar"
 
-            # FIXME
-            # Call cross_domain_call, it should throw an exception
-            # with env2:
-            #    self.assertRaises(spiv.JSError, spy2.apply, env2.locals)
+            # Different tokens, so the cross context access must be refused.
+            with env2:
+                self.assertRaises(TypeError, spy2.apply, env2.locals)

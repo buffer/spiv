@@ -152,8 +152,10 @@ void CContext::SetSecurityToken(py::str token) {
     if (token.is_none()) {
         Handle()->UseDefaultSecurityToken();
     } else {
-        Handle()->SetSecurityToken(
-            v8::String::NewFromUtf8(isolate, py::extract<const char*>(token)()).ToLocalChecked());
+        Handle()->SetSecurityToken(v8::String::NewFromUtf8(isolate,
+                                                           py::extract<const char*>(token)(),
+                                                           v8::NewStringType::kInternalized)
+                                       .ToLocalChecked());
     }
 }
 
