@@ -7,16 +7,16 @@ code from JavaScript.
 spiv is a fork of [STPyV8](https://github.com/cloudflare/stpyv8) - which is a fork of
 the original [PyV8](https://code.google.com/archive/p/pyv8/) project.
 
-Back in the Area 1 Security (later acquired by CloudFlare) days, Phil Syme and I worked
-together in order to change PyV8 code to work with the latest versions of the Google V8
-engine and Python 3. A few months after I left CloudFlare, the code was no longer being
-maintained and the Github repository finally archived on June 2026. I kept on working on
-that in my spare time and decided to rebrand it as spiv, a fitting partner in crime for
-[thug](https://github.com/buffer/thug), a Python low-interaction honeyclient I created
-in 2011 and still maintain.
+Back in the Area 1 Security days — later acquired by Cloudflare — Phil Syme and I worked
+together to update the PyV8 codebase to work with the latest versions of the Google V8
+engine and Python 3. A few months after I left Cloudflare, the code was no longer being
+maintained, and the GitHub repository was finally archived in June 2026. I kept working
+on it in my spare time and decided to rebrand it as spiv, a fitting partner in crime for
+[thug](https://github.com/buffer/thug), a Python low-interaction honeyclient I created in
+2011 and still maintain.
 
-spiv links with Google V8 built as a static library and currently builds on Linux x64,
-Linux ARM64, MacOS ARM64, MacOS x64 and Windows x64.
+spiv links against Google V8 built as a static library and currently supports Linux
+(x64, ARM64), macOS (ARM64, x64), and Windows (x64).
 
 # Usage Examples
 
