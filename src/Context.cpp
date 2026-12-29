@@ -33,7 +33,18 @@ void CContext::Expose(void) {
 
         .def("leave", &CIsolate::Leave,
              "Exits this isolate by restoring the previously entered one in the current thread. "
-             "The isolate may still stay the same, if it was entered more than once.");
+             "The isolate may still stay the same, if it was entered more than once.")
+
+        .def("terminateExecution", &CIsolate::TerminateExecution,
+             "Forcefully terminates the JavaScript currently running in this isolate. "
+             "Unlike JSEngine.terminateAllThreads it targets this specific isolate, so it "
+             "can be safely called from any thread (e.g. a watchdog thread).")
+
+        .def("cancelTerminateExecution", &CIsolate::CancelTerminateExecution,
+             "Resumes execution capability in this isolate after a termination request.")
+
+        .add_property("terminating", &CIsolate::IsExecutionTerminating,
+                      "True if a termination request is pending or being processed.");
 
     py::class_<CContext, boost::noncopyable>("JSContext", "JSContext is an execution context.",
                                              py::no_init)

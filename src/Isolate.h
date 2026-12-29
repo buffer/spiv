@@ -40,6 +40,12 @@ public:
 
     bool IsLocked(void) { return v8::Locker::IsLocked(m_isolate); }
 
+    void TerminateExecution(void) { m_isolate->TerminateExecution(); }
+
+    void CancelTerminateExecution(void) { m_isolate->CancelTerminateExecution(); }
+
+    bool IsExecutionTerminating(void) { return m_isolate->IsExecutionTerminating(); }
+
     bool Equals(const CIsolate& other) const { return m_isolate == other.m_isolate; }
 
     size_t Hash(void) const { return std::hash<const void*>()(m_isolate); }

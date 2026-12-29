@@ -182,6 +182,17 @@ py::object CEngine::ExecuteScript(v8::Handle<v8::Script> script) {
     Py_END_ALLOW_THREADS
 
         if (result.IsEmpty()) {
+        if (try_catch.HasTerminated() && !PyErr_Occurred()) {
+            // Execution was terminated via JSIsolate.terminateExecution (or
+            // JSEngine.terminateAllThreads). Reset the isolate so it can run
+            // JavaScript again, and report the termination to the caller
+            // instead of silently returning None.
+            isolate->CancelTerminateExecution();
+
+            PyErr_SetString(PyExc_RuntimeError, "JavaScript execution terminated");
+            throw py::error_already_set();
+        }
+
         if (try_catch.HasCaught()) {
             if (!try_catch.CanContinue() && PyErr_Occurred()) {
                 throw py::error_already_set();

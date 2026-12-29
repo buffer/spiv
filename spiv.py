@@ -1,6 +1,7 @@
 """spiv."""
 
 import collections.abc
+import contextlib
 import errno
 import os
 import re
@@ -374,6 +375,26 @@ class JSIsolate(_spiv.JSIsolate):
     def __exit__(self, exc_type, exc_value, traceback):
         self.leave()
         del self
+
+    @contextlib.contextmanager
+    def timeout(self, seconds):
+        """Terminate the JavaScript running in this isolate after `seconds`.
+
+        A watchdog thread calls terminateExecution() on timeout, so the
+        script being run raises RuntimeError("JavaScript execution terminated").
+        """
+        timer = threading.Timer(seconds, self.terminateExecution)
+        timer.daemon = True
+        timer.start()
+
+        try:
+            yield self
+        finally:
+            timer.cancel()
+            # The timer may have fired just after the script finished: don't
+            # leave a stale termination request pending on the isolate.
+            if self.terminating:
+                self.cancelTerminateExecution()
 
 
 class JSContext(_spiv.JSContext):
