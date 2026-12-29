@@ -26,6 +26,20 @@ Property or Method                      Description
 :py:meth:`JSEngine.terminateAllThreads` Forcefully terminate all the current JavaScript threads
 ======================================= =======================================================
 
+To limit how long a script may run, call :py:meth:`JSIsolate.terminateExecution` from another thread (it is the only
+thread-safe way, since :py:meth:`JSEngine.terminateAllThreads` acts on the isolate of the *calling* thread). The running
+script then raises ``RuntimeError`` and the isolate stays usable. :py:meth:`JSIsolate.timeout` wraps this in a context
+manager::
+
+    with spiv.JSIsolate() as isolate:
+        with spiv.JSContext() as ctxt:
+            try:
+                with isolate.timeout(1.0):
+                    ctxt.eval("while (true);")
+            except RuntimeError:
+                print("timed out")
+
+
 
 Compile Script and Control Engine
 ---------------------------------
