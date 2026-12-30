@@ -802,6 +802,49 @@ class TestWrapper(unittest.TestCase):
 
             self.assertEqual(["0", "1", "2"], list(func(list(gen(3)))))
 
+    def testEnumerateNonStringKeys(self):
+        with spiv.JSContext() as ctxt:
+            func = ctxt.eval("(function (o) { return Object.keys(o).join(); })")
+
+            self.assertEqual("1,a", func({1: 2, "a": 3}))
+            self.assertEqual("a", func({(1, 2): 3, None: 4, "a": 5}))
+
+    def testEnumerateHidesDunderNames(self):
+        class Plain(spiv.JSClass):
+            def __init__(self):
+                self.a = 1
+
+        with spiv.JSContext() as ctxt:
+            func = ctxt.eval(
+                """(function (o) {
+                var keys = Object.keys(o);
+                return keys.indexOf("a") >= 0 && keys.every(function (k) {
+                    return typeof k === "string" && !(k.startsWith("__") && k.endsWith("__"));
+                });
+            })"""
+            )
+
+            self.assertTrue(func(Plain()))
+
+    def testEnumerateFailingGenerator(self):
+        def gen():
+            yield "x"
+            raise ValueError("boom")
+
+        with spiv.JSContext() as ctxt:
+            func = ctxt.eval(
+                """(function (o) {
+                try {
+                    for (var k in o) {}
+                } catch (e) {
+                    return "caught";
+                }
+                return "not caught";
+            })"""
+            )
+
+            self.assertEqual("caught", func(gen()))
+
     def testDict(self):
         with spiv.JSContext() as ctxt:
             obj = ctxt.eval("var r = { 'a' : 1, 'b' : 2 }; r")

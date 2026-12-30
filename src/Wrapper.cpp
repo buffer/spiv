@@ -510,6 +510,12 @@ v8::Intercepted CPythonObject::NamedQuery(v8::Local<v8::Name> prop,
             if (rc == 1) {
                 CALLBACK_RETURN_HANDLED(v8::Integer::New(info.GetIsolate(), v8::None));
             }
+
+            v8::Local<v8::Uint32> index;
+            if (prop->ToArrayIndex(info.GetIsolate()->GetCurrentContext()).ToLocal(&index) &&
+                ::PyMapping_HasKey(obj.ptr(), py::long_(index->Value()).ptr())) {
+                CALLBACK_RETURN_HANDLED(v8::Integer::New(info.GetIsolate(), v8::None));
+            }
         }
     }
 
@@ -593,35 +599,43 @@ void CPythonObject::NamedEnumerator(const v8::PropertyCallbackInfo<v8::Array>& i
         while (NULL != (item = ::PyIter_Next(iter.ptr()))) {
             keys.append(py::object(py::handle<>(item)));
         }
+
+        if (PyErr_Occurred()) {
+            py::throw_error_already_set();
+        }
     } else {
         keys = py::list(py::handle<>(::PyObject_Dir(obj.ptr())));
         filter_name = true;
     }
 
-    Py_ssize_t len = PyList_GET_SIZE(keys.ptr());
-    v8::Handle<v8::Array> result = v8::Array::New(info.GetIsolate(), len);
+    v8::Isolate* isolate = info.GetIsolate();
+    v8::Local<v8::Context> context = isolate->GetCurrentContext();
+    v8::Local<v8::Array> result = v8::Array::New(isolate);
+    uint32_t count = 0;
 
-    if (len > 0) {
-        for (Py_ssize_t i = 0; i < len; i++) {
-            PyObject* item = PyList_GET_ITEM(keys.ptr(), i);
+    for (Py_ssize_t i = 0; i < PyList_GET_SIZE(keys.ptr()); i++) {
+        py::object key(py::handle<>(py::borrowed(PyList_GET_ITEM(keys.ptr(), i))));
 
-            if (filter_name && PyBytes_CheckExact(item)) {
-                py::str name(py::handle<>(py::borrowed(item)));
-
-                // FIXME Are there any methods to avoid such a dirty work?
-
-                if (name.startswith("__") && name.endswith("__")) {
-                    continue;
-                }
-            }
-
-            result->Set(v8::Isolate::GetCurrent()->GetCurrentContext(),
-                        v8::Uint32::New(info.GetIsolate(), i),
-                        Wrap(py::object(py::handle<>(py::borrowed(item)))));
+        if (PyLong_CheckExact(key.ptr())) {
+            key = py::object(py::handle<>(::PyObject_Str(key.ptr())));
+        } else if (!PyUnicode_Check(key.ptr())) {
+            continue; // not representable as a JS property name
         }
 
-        CALLBACK_RETURN_NO_INTERCEPT(result);
+        if (filter_name) {
+            py::str name(key);
+
+            if (name.startswith("__") && name.endswith("__")) {
+                continue;
+            }
+        }
+
+        if (result->Set(context, count++, Wrap(key)).IsNothing()) {
+            return;
+        }
     }
+
+    CALLBACK_RETURN_NO_INTERCEPT(result);
 
     END_HANDLE_EXCEPTION_NO_INTERCEPT(v8::Handle<v8::Array>())
 }
