@@ -410,12 +410,13 @@ void ExceptionTranslator::Translate(CJavascriptException const& ex) {
             }
 
             if (!exc_type.IsEmpty() && !exc_value.IsEmpty()) {
-                std::unique_ptr<py::object> type(static_cast<py::object*>(
+                // Borrowed: the objects are released when the JS error is collected.
+                py::object* type = static_cast<py::object*>(
                     v8::Handle<v8::External>::Cast(exc_type.ToLocalChecked())
-                        ->Value(v8::kExternalPointerTypeTagDefault)));
-                std::unique_ptr<py::object> value(static_cast<py::object*>(
+                        ->Value(v8::kExternalPointerTypeTagDefault));
+                py::object* value = static_cast<py::object*>(
                     v8::Handle<v8::External>::Cast(exc_value.ToLocalChecked())
-                        ->Value(v8::kExternalPointerTypeTagDefault)));
+                        ->Value(v8::kExternalPointerTypeTagDefault));
 
                 if (type != nullptr && value != nullptr) {
                     ::PyErr_SetObject(type->ptr(), value->ptr());

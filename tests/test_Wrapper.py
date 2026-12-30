@@ -23,6 +23,18 @@ def convert(obj):
 
 
 class TestWrapper(unittest.TestCase):
+    def testRethrownPythonException(self):
+        class Global(spiv.JSClass):
+            def fail(self):
+                raise ValueError("boom")
+
+        with spiv.JSContext(Global()) as ctxt:
+            ctxt.eval("var saved; try { this.fail(); } catch (e) { saved = e; }")
+
+            for _ in range(3):
+                with self.assertRaisesRegex(ValueError, "boom"):
+                    ctxt.eval("throw saved")
+
     def testUnicodeAttributeNames(self):
         with spiv.JSContext() as ctxt:
             obj = ctxt.eval("({})")

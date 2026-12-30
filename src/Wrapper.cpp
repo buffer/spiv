@@ -125,6 +125,57 @@ void CWrapper::Expose(void) {
             py::objects::pointer_holder<std::shared_ptr<CJavascriptObject>, CJavascriptObject>>>();
 }
 
+namespace {
+
+// Owns the Python exception referenced by a JavaScript error. JavaScript can
+// keep the error and rethrow it, so these objects must live as long as it does.
+struct PythonExceptionHolder {
+    v8::Global<v8::Object> error;
+    py::object type;
+    py::object value;
+
+    PythonExceptionHolder(py::object type_, py::object value_)
+        : type(type_)
+        , value(value_) {}
+
+    static void Attach(v8::Isolate* isolate, v8::Local<v8::Object> error, py::object type,
+                       py::object value, v8::Local<v8::Private> type_key,
+                       v8::Local<v8::Private> value_key) {
+        v8::Local<v8::Context> ctxt = isolate->GetCurrentContext();
+
+        PythonExceptionHolder* holder = new PythonExceptionHolder(type, value);
+
+        holder->error.Reset(isolate, error);
+        holder->error.SetWeak(holder, FirstPass, v8::WeakCallbackType::kParameter);
+
+        error
+            ->SetPrivate(
+                ctxt, type_key,
+                v8::External::New(isolate, &holder->type, v8::kExternalPointerTypeTagDefault))
+            .Check();
+        error
+            ->SetPrivate(
+                ctxt, value_key,
+                v8::External::New(isolate, &holder->value, v8::kExternalPointerTypeTagDefault))
+            .Check();
+    }
+
+    // The first pass may only reset the handle. Releasing Python references can
+    // run arbitrary code, so it has to wait for the second pass.
+    static void FirstPass(const v8::WeakCallbackInfo<PythonExceptionHolder>& info) {
+        info.GetParameter()->error.Reset();
+        info.SetSecondPassCallback(SecondPass);
+    }
+
+    static void SecondPass(const v8::WeakCallbackInfo<PythonExceptionHolder>& info) {
+        CPythonGIL python_gil;
+
+        delete info.GetParameter();
+    }
+};
+
+} // namespace
+
 void CPythonObject::ThrowIf(v8::Isolate* isolate) {
     CPythonGIL python_gil;
 
@@ -203,8 +254,6 @@ void CPythonObject::ThrowIf(v8::Isolate* isolate) {
     }
 
     if (error->IsObject()) {
-        v8::Handle<v8::Context> ctxt = isolate->GetCurrentContext();
-
         v8::Local<v8::String> key_type =
             v8::String::NewFromUtf8(isolate, "exc_type").ToLocalChecked();
         v8::Local<v8::Private> privateKey_type = v8::Private::ForApi(isolate, key_type);
@@ -213,23 +262,8 @@ void CPythonObject::ThrowIf(v8::Isolate* isolate) {
             v8::String::NewFromUtf8(isolate, "exc_value").ToLocalChecked();
         v8::Local<v8::Private> privateKey_value = v8::Private::ForApi(isolate, key_value);
 
-#ifdef SUPPORT_TRACE_EXCEPTION_LIFECYCLE
-        error->ToObject(ctxt).ToLocalChecked()->SetPrivate(
-            ctxt, privateKey_type,
-            v8::External::New(isolate, ObjectTracer::Trace(error, new py::object(type)).Object(),
-                              v8::kExternalPointerTypeTagDefault));
-        error->ToObject(ctxt).ToLocalChecked()->SetPrivate(
-            ctxt, privateKey_value,
-            v8::External::New(isolate, ObjectTracer::Trace(error, new py::object(value)).Object(),
-                              v8::kExternalPointerTypeTagDefault));
-#else
-        error->ToObject(ctxt).ToLocalChecked()->SetPrivate(
-            ctxt, privateKey_type,
-            v8::External::New(isolate, new py::object(type), v8::kExternalPointerTypeTagDefault));
-        error->ToObject(ctxt).ToLocalChecked()->SetPrivate(
-            ctxt, privateKey_value,
-            v8::External::New(isolate, new py::object(value), v8::kExternalPointerTypeTagDefault));
-#endif
+        PythonExceptionHolder::Attach(isolate, error.As<v8::Object>(), type, value, privateKey_type,
+                                      privateKey_value);
     }
 
     isolate->ThrowException(error);
