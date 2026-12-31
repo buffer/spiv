@@ -167,6 +167,31 @@ const std::string CJavascriptStackFrame::GetFunctionName() const {
     return std::string(*name, name.length());
 }
 
+namespace {
+
+// Reads a property of a thrown value as a string. The value is supplied by the
+// script, so the lookup and the conversion can run JavaScript which throws.
+std::string GetStringProperty(v8::Isolate* isolate, v8::Local<v8::Value> value, const char* name) {
+    v8::HandleScope handle_scope(isolate);
+    v8::TryCatch try_catch(isolate);
+
+    v8::Local<v8::Context> context = isolate->GetCurrentContext();
+    v8::Local<v8::Object> object;
+    v8::Local<v8::Value> property;
+
+    if (!value->ToObject(context).ToLocal(&object) ||
+        !object->Get(context, v8::String::NewFromUtf8(isolate, name).ToLocalChecked())
+             .ToLocal(&property)) {
+        return std::string();
+    }
+
+    v8::String::Utf8Value str(isolate, property);
+
+    return *str ? std::string(*str, str.length()) : std::string();
+}
+
+} // namespace
+
 const std::string CJavascriptException::GetName(void) {
     if (m_exc.IsEmpty()) {
         return std::string();
@@ -176,16 +201,7 @@ const std::string CJavascriptException::GetName(void) {
 
     v8::HandleScope handle_scope(m_isolate);
 
-    v8::String::Utf8Value msg(
-        m_isolate, v8::Handle<v8::String>::Cast(
-                       Exception()
-                           ->ToObject(m_isolate->GetCurrentContext())
-                           .ToLocalChecked()
-                           ->Get(m_isolate->GetCurrentContext(),
-                                 v8::String::NewFromUtf8(m_isolate, "name").ToLocalChecked())
-                           .ToLocalChecked()));
-
-    return std::string(*msg, msg.length());
+    return GetStringProperty(m_isolate, Exception(), "name");
 }
 
 const std::string CJavascriptException::GetMessage(void) {
@@ -197,16 +213,7 @@ const std::string CJavascriptException::GetMessage(void) {
 
     v8::HandleScope handle_scope(m_isolate);
 
-    v8::String::Utf8Value msg(
-        m_isolate, v8::Handle<v8::String>::Cast(
-                       Exception()
-                           ->ToObject(m_isolate->GetCurrentContext())
-                           .ToLocalChecked()
-                           ->Get(m_isolate->GetCurrentContext(),
-                                 v8::String::NewFromUtf8(m_isolate, "message").ToLocalChecked())
-                           .ToLocalChecked()));
-
-    return std::string(*msg, msg.length());
+    return GetStringProperty(m_isolate, Exception(), "message");
 }
 
 const std::string CJavascriptException::GetScriptName(void) {
@@ -349,19 +356,11 @@ void CJavascriptException::ThrowIf(v8::Isolate* isolate, v8::TryCatch& try_catch
         v8::Handle<v8::Value> obj = try_catch.Exception();
 
         if (obj->IsObject()) {
-            v8::Handle<v8::Object> exc =
-                obj->ToObject(isolate->GetCurrentContext()).ToLocalChecked();
-            v8::Handle<v8::String> name = v8::String::NewFromUtf8(isolate, "name").ToLocalChecked();
+            const std::string name = GetStringProperty(isolate, obj, "name");
 
-            if (exc->Has(isolate->GetCurrentContext(), name).ToChecked()) {
-                v8::String::Utf8Value s(
-                    isolate, v8::Handle<v8::String>::Cast(
-                                 exc->Get(isolate->GetCurrentContext(), name).ToLocalChecked()));
-
-                for (size_t i = 0; i < _countof(SupportErrors); i++) {
-                    if (strnicmp(SupportErrors[i].name, *s, s.length()) == 0) {
-                        type = SupportErrors[i].type;
-                    }
+            for (size_t i = 0; !name.empty() && i < _countof(SupportErrors); i++) {
+                if (strnicmp(SupportErrors[i].name, name.c_str(), name.size()) == 0) {
+                    type = SupportErrors[i].type;
                 }
             }
         }
