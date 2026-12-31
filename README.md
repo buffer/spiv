@@ -103,6 +103,29 @@ Area of the circle: 314
 
 Find more in the [tests](tests) directory.
 
+### What JavaScript can reach
+
+Attributes whose names start with `_` are hidden from JavaScript, and Python
+modules, frames, tracebacks and code objects are passed to it as `undefined`.
+The keys of a `dict` are not affected.
+
+To expose only selected names of a class, list them in `__js_exports__`:
+
+```Python
+class Window(spiv.JSClass):
+    __js_exports__ = frozenset({"alert", "location"})
+```
+
+To expose particular names that start with `_`, list them in `__js_unhide__`,
+on the class or on a single object. Names starting with `__` can't be unhidden.
+
+```Python
+self.__js_unhide__ = {"_attribute"}
+```
+
+This is not a complete sandbox: an exposed method, or an object reachable
+through an exposed attribute, can still give JavaScript more than you intend.
+
 # Installing
 
 spiv is avaliable on PyPI and officially supports Python 3.11+

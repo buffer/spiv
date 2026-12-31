@@ -174,6 +174,64 @@ struct PythonExceptionHolder {
     }
 };
 
+// Decides whether JavaScript may reach the attribute `name` of a Python object.
+// Names starting with "_" are private, except the accessor methods of JSClass.
+// A class can narrow this further by listing its names in __js_exports__.
+// An object or its class can unhide specific names with __js_unhide__.
+bool IsUnhiddenName(const py::object& obj, const char* name) {
+    // Dunder names can never be unhidden
+    if (name[0] != '_' || name[1] == '_') {
+        return false;
+    }
+
+    // Generic lookup, so that a user __getattr__ is never called
+    py::str attr("__js_unhide__");
+    PyObject* unhide = ::PyObject_GenericGetAttr(obj.ptr(), attr.ptr());
+
+    if (!unhide) {
+        ::PyErr_Clear();
+        return false;
+    }
+
+    py::object names{py::handle<>(unhide)};
+    int rc = ::PySequence_Contains(names.ptr(), py::str(name).ptr());
+
+    if (rc == -1) {
+        py::throw_error_already_set();
+    }
+
+    return rc == 1;
+}
+
+bool IsExposedName(const py::object& obj, const char* name) {
+    if (IsUnhiddenName(obj, name)) {
+        return true;
+    }
+
+    if (name[0] == '_' && strcmp(name, "__defineGetter__") != 0 &&
+        strcmp(name, "__defineSetter__") != 0 && strcmp(name, "__lookupGetter__") != 0 &&
+        strcmp(name, "__lookupSetter__") != 0) {
+        return false;
+    }
+
+    PyObject* type = reinterpret_cast<PyObject*>(Py_TYPE(obj.ptr()));
+    PyObject* exports = ::PyObject_GetAttrString(type, "__js_exports__");
+
+    if (!exports) {
+        ::PyErr_Clear();
+        return true;
+    }
+
+    py::object allowed{py::handle<>(exports)};
+    int rc = ::PySequence_Contains(allowed.ptr(), py::str(name).ptr());
+
+    if (rc == -1) {
+        py::throw_error_already_set();
+    }
+
+    return rc == 1;
+}
+
 } // namespace
 
 void CPythonObject::ThrowIf(v8::Isolate* isolate) {
@@ -357,7 +415,14 @@ v8::Intercepted CPythonObject::NamedGetter(v8::Local<v8::Name> prop,
         CALLBACK_RETURN_HANDLED(v8::Undefined(info.GetIsolate()));
     }
 
-    PyObject* value = ::PyObject_GetAttrString(obj.ptr(), *name);
+    const bool exposed = IsExposedName(obj, *name);
+
+    // The keys of a dict are data, not attributes, so they stay reachable.
+    if (!exposed && !PyDict_Check(obj.ptr())) {
+        return v8::Intercepted::kNo;
+    }
+
+    PyObject* value = exposed ? ::PyObject_GetAttrString(obj.ptr(), *name) : nullptr;
 
     if (!value) {
         if (PyErr_Occurred()) {
@@ -425,11 +490,17 @@ v8::Intercepted CPythonObject::NamedSetter(v8::Local<v8::Name> prop, v8::Local<v
         CALLBACK_RETURN_NOT_HANDLED(v8::Boolean::New(info.GetIsolate(), false))
     }
 
+    const bool exposed = IsExposedName(obj, *name);
+
+    if (!exposed && !PyDict_Check(obj.ptr())) {
+        return v8::Intercepted::kNo;
+    }
+
     py::object newval = CJavascriptObject::Wrap(value);
 
-    bool found = 1 == ::PyObject_HasAttrString(obj.ptr(), *name);
+    bool found = exposed && 1 == ::PyObject_HasAttrString(obj.ptr(), *name);
 
-    if (::PyObject_HasAttrString(obj.ptr(), "__watchpoints__")) {
+    if (exposed && ::PyObject_HasAttrString(obj.ptr(), "__watchpoints__")) {
         py::dict watchpoints(obj.attr("__watchpoints__"));
         py::str propname(*name, name.length());
 
@@ -486,6 +557,12 @@ v8::Intercepted CPythonObject::NamedQuery(v8::Local<v8::Name> prop,
             CALLBACK_RETURN_HANDLED(v8::Integer::New(info.GetIsolate(), v8::None));
         }
 
+        const bool exposed = IsExposedName(obj, *name);
+
+        if (!exposed && !PyDict_Check(obj.ptr())) {
+            return v8::Intercepted::kNo;
+        }
+
 #if PY_VERSION_HEX >= 0x030d0000
         rc = ::PyObject_HasAttrStringWithError(obj.ptr(), *name);
         if (rc == -1) {
@@ -494,7 +571,7 @@ v8::Intercepted CPythonObject::NamedQuery(v8::Local<v8::Name> prop,
 #else
         rc = ::PyObject_HasAttrString(obj.ptr(), *name);
 #endif
-        if (rc == 1) {
+        if (exposed && rc == 1) {
             CALLBACK_RETURN_HANDLED(v8::Integer::New(info.GetIsolate(), v8::None));
         }
 
@@ -535,7 +612,18 @@ v8::Intercepted CPythonObject::NamedDeleter(v8::Local<v8::Name> prop,
 
     v8::String::Utf8Value name(info.GetIsolate(), prop);
 
-    if (!::PyObject_HasAttrString(obj.ptr(), *name) && ::PyMapping_Check(obj.ptr())) {
+    // Symbols have no UTF-8 form.
+    if (*name == nullptr) {
+        return v8::Intercepted::kNo;
+    }
+
+    const bool exposed = IsExposedName(obj, *name);
+
+    if (!exposed && !PyDict_Check(obj.ptr())) {
+        return v8::Intercepted::kNo;
+    }
+
+    if ((!exposed || !::PyObject_HasAttrString(obj.ptr(), *name)) && ::PyMapping_Check(obj.ptr())) {
         int rc;
 
 #if PY_VERSION_HEX >= 0x030d0000
@@ -613,6 +701,9 @@ void CPythonObject::NamedEnumerator(const v8::PropertyCallbackInfo<v8::Array>& i
     v8::Local<v8::Array> result = v8::Array::New(isolate);
     uint32_t count = 0;
 
+    // The keys of a dict are all data. Anything else lists only exposed names.
+    const bool filter = filter_name || (!PyDict_Check(obj.ptr()) && ::PyMapping_Check(obj.ptr()));
+
     for (Py_ssize_t i = 0; i < PyList_GET_SIZE(keys.ptr()); i++) {
         py::object key(py::handle<>(py::borrowed(PyList_GET_ITEM(keys.ptr(), i))));
 
@@ -622,10 +713,16 @@ void CPythonObject::NamedEnumerator(const v8::PropertyCallbackInfo<v8::Array>& i
             continue; // not representable as a JS property name
         }
 
-        if (filter_name) {
-            py::str name(key);
+        if (filter) {
+            const char* name = ::PyUnicode_AsUTF8(key.ptr());
 
-            if (name.startswith("__") && name.endswith("__")) {
+            if (!name) {
+                ::PyErr_Clear();
+                continue;
+            }
+
+            // The JSClass accessor methods are callable but never listed
+            if (strncmp(name, "__", 2) == 0 || !IsExposedName(obj, name)) {
                 continue;
             }
         }
@@ -934,6 +1031,11 @@ v8::Handle<v8::Value> CPythonObject::WrapInternal(py::object obj) {
 
     if (obj.is_none()) {
         return v8::Null(isolate);
+    }
+    // These give access to the interpreter itself, so they never reach JavaScript.
+    if (PyModule_Check(obj.ptr()) || PyFrame_Check(obj.ptr()) || PyTraceBack_Check(obj.ptr()) ||
+        PyCode_Check(obj.ptr())) {
+        return v8::Undefined(isolate);
     }
     if (obj.ptr() == Py_True) {
         return v8::True(isolate);

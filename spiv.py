@@ -219,6 +219,23 @@ class JSUnlocker(_spiv.JSUnlocker):
         return self.entered()
 
 
+def _js_exposed(obj, name):
+    """Python side of the attribute policy applied to JavaScript in Wrapper.cpp."""
+    name = str(name)
+
+    try:
+        unhide = object.__getattribute__(obj, "__js_unhide__")
+    except AttributeError:
+        unhide = ()
+
+    if name in unhide and not name.startswith("__"):
+        return True
+
+    exports = getattr(type(obj), "__js_exports__", None)
+
+    return not name.startswith("_") and (exports is None or name in exports)
+
+
 class JSClass:
     __properties__: ClassVar[dict] = {}
     __watchpoints__: ClassVar[dict] = {}
@@ -269,7 +286,7 @@ class JSClass:
         Return a boolean value indicating whether the object has a property
         with the specified name
         """
-        return hasattr(self, name)
+        return _js_exposed(self, name) and hasattr(self, name)
 
     def isPrototypeOf(self, obj):
         """
@@ -283,7 +300,8 @@ class JSClass:
         Bind the object property to a function to be called when that property
         is looked up
         """
-        self.__properties__[name] = (getter, self.__lookupSetter__(name))
+        if _js_exposed(self, name):
+            self.__properties__[name] = (getter, self.__lookupSetter__(name))
 
     def __lookupGetter__(self, name):
         """
@@ -296,7 +314,9 @@ class JSClass:
         Bind the object property to a function to be called when an attempt
         is made to set that property
         """
-        self.__properties__[name] = (self.__lookupGetter__(name), setter)
+        # A setter on a hidden name would receive values written by Python code
+        if _js_exposed(self, name):
+            self.__properties__[name] = (self.__lookupGetter__(name), setter)
 
     def __lookupSetter__(self, name):
         """
