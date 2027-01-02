@@ -1,6 +1,7 @@
 #include "Engine.h"
 #include "Exception.h"
 #include "Wrapper.h"
+#include "Isolate.h"
 
 #include <iostream>
 
@@ -175,6 +176,9 @@ py::object CEngine::ExecuteScript(v8::Handle<v8::Script> script) {
 
     v8::MaybeLocal<v8::Value> result;
 
+    // Only rejections raised by this run are of interest.
+    CIsolate::ClearUnhandledRejections(isolate);
+
     Py_BEGIN_ALLOW_THREADS
 
         result = script->Run(context);
@@ -182,6 +186,9 @@ py::object CEngine::ExecuteScript(v8::Handle<v8::Script> script) {
     Py_END_ALLOW_THREADS
 
         if (result.IsEmpty()) {
+        // A synchronous exception (or termination) takes precedence over pending rejections.
+        CIsolate::ClearUnhandledRejections(isolate);
+
         if (try_catch.HasTerminated() && !PyErr_Occurred()) {
             // Execution was terminated via JSIsolate.terminateExecution (or
             // JSEngine.terminateAllThreads). Reset the isolate so it can run
@@ -202,6 +209,11 @@ py::object CEngine::ExecuteScript(v8::Handle<v8::Script> script) {
         }
 
         result = v8::Null(m_isolate);
+    } else {
+        // Microtasks have been drained by now (default kAuto policy): an async
+        // function that threw is a promise rejected with no handler. Report it
+        // instead of silently swallowing the error.
+        CIsolate::ThrowIfUnhandledRejection(isolate);
     }
 
     return CJavascriptObject::Wrap(result.ToLocalChecked());

@@ -122,6 +122,53 @@ class TestContext(unittest.TestCase):
 
             self.assertEqual("Still working on something else", ctxt.locals.message)
 
+    def testAsyncFunctionExceptionIsReported(self):
+        # An exception thrown inside an async function becomes a rejected
+        # promise. It must not be silently swallowed (STPyV8 issue #124).
+        script = """
+            (async () => {
+                window = {};
+                window.opener = null;
+                window.opener.location;
+            })()
+        """
+
+        with spiv.JSContext() as ctxt:
+            with self.assertRaises(TypeError) as cm:
+                ctxt.eval(script)
+
+            self.assertIn("Cannot read properties of null", str(cm.exception))
+
+            # The context is still usable and the error is not reported twice.
+            self.assertEqual(2, ctxt.eval("1+1"))
+
+    def testHandledPromiseRejectionIsNotReported(self):
+        with spiv.JSContext() as ctxt:
+            ctxt.eval("var caught = null;")
+
+            ctxt.eval(
+                """
+                (async () => { throw new Error('boom'); })()
+                    .catch(e => { caught = e.message; });
+            """
+            )
+            self.assertEqual("boom", ctxt.locals.caught)
+
+            # Handler attached after the rejection, within the same microtask drain.
+            ctxt.eval(
+                """
+                (() => {
+                    const p = Promise.reject(new Error('late'));
+                    Promise.resolve().then(() => p.catch(e => { caught = e.message; }));
+                })()
+            """
+            )
+            self.assertEqual("late", ctxt.locals.caught)
+
+    def testSyncExceptionWinsOverRejection(self):
+        with spiv.JSContext() as ctxt, self.assertRaises(ReferenceError):
+            ctxt.eval("Promise.reject(new Error('x')); nope;")
+
     def testSecurityChecks(self):
         with spiv.JSContext() as env1:
             env1.securityToken = "foo"

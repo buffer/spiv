@@ -32,11 +32,20 @@ public:
     static size_t NearHeapLimitCallback(void* data, size_t current_heap_limit,
                                         size_t initial_heap_limit);
 
+    // Unhandled promise rejection tracking (e.g. an exception thrown inside an
+    // async function, which V8 turns into a rejected promise).
+    static void PromiseRejectCallback(v8::PromiseRejectMessage message);
+    static void ClearUnhandledRejections(v8::Isolate* isolate);
+    static void ThrowIfUnhandledRejection(v8::Isolate* isolate);
+
     void Enter(void) { m_isolate->Enter(); }
 
     void Leave(void) { m_isolate->Exit(); }
 
-    void Dispose(void) { m_isolate->Dispose(); }
+    void Dispose(void) {
+        ClearUnhandledRejections(m_isolate);
+        m_isolate->Dispose();
+    }
 
     bool IsLocked(void) { return v8::Locker::IsLocked(m_isolate); }
 
