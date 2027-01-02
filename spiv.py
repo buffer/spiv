@@ -11,6 +11,7 @@ import threading
 
 # nosemgrep: python.lang.compatibility.python37.python37-compatibility-importlib2
 from importlib.resources import files
+from types import MappingProxyType
 from typing import ClassVar
 
 import _spiv
@@ -237,8 +238,8 @@ def _js_exposed(obj, name):
 
 
 class JSClass:
-    __properties__: ClassVar[dict] = {}
-    __watchpoints__: ClassVar[dict] = {}
+    __properties__: ClassVar[collections.abc.Mapping] = MappingProxyType({})
+    __watchpoints__: ClassVar[collections.abc.Mapping] = MappingProxyType({})
 
     def __getattr__(self, name):
         if name == "constructor":
@@ -301,7 +302,7 @@ class JSClass:
         is looked up
         """
         if _js_exposed(self, name):
-            self.__properties__[name] = (getter, self.__lookupSetter__(name))
+            self.__dict__.setdefault("__properties__", {})[name] = (getter, self.__lookupSetter__(name))
 
     def __lookupGetter__(self, name):
         """
@@ -316,7 +317,7 @@ class JSClass:
         """
         # A setter on a hidden name would receive values written by Python code
         if _js_exposed(self, name):
-            self.__properties__[name] = (self.__lookupGetter__(name), setter)
+            self.__dict__.setdefault("__properties__", {})[name] = (self.__lookupGetter__(name), setter)
 
     def __lookupSetter__(self, name):
         """
@@ -329,13 +330,13 @@ class JSClass:
         Watch for a property to be assigned a value and runs a function when
         such assignment occurs
         """
-        self.__watchpoints__[prop] = handler
+        self.__dict__.setdefault("__watchpoints__", {})[prop] = handler
 
     def unwatch(self, prop):
         """
         Remove a watchpoint set with the watch method
         """
-        del self.__watchpoints__[prop]
+        self.__dict__.get("__watchpoints__", {}).pop(prop, None)
 
 
 class JSClassConstructor(JSClass):  # pylint:disable=abstract-method
