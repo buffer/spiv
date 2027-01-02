@@ -1,5 +1,7 @@
 """test_Context."""
 
+import subprocess
+import sys
 import unittest
 
 import spiv
@@ -59,6 +61,23 @@ class TestContext(unittest.TestCase):
                     self.assertEqual(1234, int(global0.custom))
 
                 self.assertEqual(1234, int(global1.custom))
+
+    def testReenteredContextKeepsLock(self):
+        # Run in a new process: a JSLocker leaked by an earlier test would hide the bug
+        code = """
+import spiv
+
+with spiv.JSContext() as ctxt0:
+    with spiv.JSContext() as ctxt1:
+        ctxt1.locals.custom = 1234
+
+        with ctxt0:
+            pass
+
+        assert spiv.JSLocker.locked
+        assert int(ctxt1.locals.custom) == 1234
+"""
+        subprocess.run([sys.executable, "-c", code], check=True, timeout=60)
 
     def testPromiseResolved(self):
         with spiv.JSContext() as ctxt:

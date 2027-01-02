@@ -5,13 +5,10 @@ import time
 import unittest
 from typing import ClassVar
 
-import pytest
-
 import spiv
 
 
 class TestThread(unittest.TestCase):
-    @pytest.mark.order(1)
     def testMultiPythonThread(self):
         class Global:
             count = 0
@@ -55,7 +52,6 @@ class TestThread(unittest.TestCase):
         self.assertTrue((time.time() - now) >= 1)
         t.join()
 
-    @pytest.mark.order(2)
     def testMultiJavascriptThread(self):
         class Global(spiv.JSContext):
             result: ClassVar[list] = []
@@ -86,7 +82,6 @@ class TestThread(unittest.TestCase):
 
         self.assertEqual(20, len(g.result))
 
-    @pytest.mark.order(3)
     def testContextInThreadWithoutExplicitIsolate(self):
         results = []
 

@@ -302,7 +302,10 @@ class JSClass:
         is looked up
         """
         if _js_exposed(self, name):
-            self.__dict__.setdefault("__properties__", {})[name] = (getter, self.__lookupSetter__(name))
+            self.__dict__.setdefault("__properties__", {})[name] = (
+                getter,
+                self.__lookupSetter__(name),
+            )
 
     def __lookupGetter__(self, name):
         """
@@ -317,7 +320,10 @@ class JSClass:
         """
         # A setter on a hidden name would receive values written by Python code
         if _js_exposed(self, name):
-            self.__dict__.setdefault("__properties__", {})[name] = (self.__lookupGetter__(name), setter)
+            self.__dict__.setdefault("__properties__", {})[name] = (
+                self.__lookupGetter__(name),
+                setter,
+            )
 
     def __lookupSetter__(self, name):
         """
@@ -422,6 +428,7 @@ class JSContext(_spiv.JSContext):
     def __init__(self, obj=None, ctxt=None):
         _ensure_thread_isolate()
 
+        self._entry_locks = []
         self.lock = JSLocker()
         self.lock.enter()
 
@@ -436,15 +443,23 @@ class JSContext(_spiv.JSContext):
             raise
 
     def __enter__(self):
+        _ensure_thread_isolate()
+
+        # One lock per entry: v8::Locker is recursive, so nesting is safe
+        lock = JSLocker()
+        lock.enter()
+        self._entry_locks.append(lock)
+
         self.enter()
         return self
 
     def __exit__(self, exc_type, exc_value, traceback):
         self.leave()
+        self._entry_locks.pop().leave()
 
-        lock = getattr(self, "lock", None)
-        if lock is not None:
-            lock.leave()
+        # Drop the lock taken by __init__ only after the outermost exit
+        if not self._entry_locks and self.lock is not None:
+            self.lock.leave()
             self.lock = None
 
 

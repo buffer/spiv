@@ -56,6 +56,7 @@ public:
 
     static void SetupObjectTemplate(v8::Isolate* isolate, v8::Handle<v8::ObjectTemplate> clazz);
     static v8::Handle<v8::ObjectTemplate> CreateObjectTemplate(v8::Isolate* isolate);
+    static v8::Local<v8::ObjectTemplate> GetObjectTemplate(v8::Isolate* isolate);
 
     static v8::Handle<v8::Value> WrapInternal(py::object obj);
 

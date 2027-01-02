@@ -209,7 +209,8 @@ py::object CEngine::ExecuteScript(v8::Handle<v8::Script> script) {
         }
 
         result = v8::Null(m_isolate);
-    } else {
+    }
+    else {
         // Microtasks have been drained by now (default kAuto policy): an async
         // function that threw is a promise rejected with no handler. Report it
         // instead of silently swallowing the error.

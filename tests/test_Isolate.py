@@ -1,5 +1,7 @@
 """test_Isolate."""
 
+import subprocess
+import sys
 import unittest
 
 import spiv
@@ -53,3 +55,25 @@ class TestIsolate(unittest.TestCase):
         self.assertNotEqual(repr1, repr2)
         self.assertEqual(repr1, repr(spiv.JSIsolate.current))
         isolate1.leave()
+
+    def testWrapObjectInSecondIsolate(self):
+        # Run in a new process: the order in which isolates wrap objects matters
+        code = """
+import spiv
+
+class Global:
+    def __init__(self):
+        self.child = object()
+
+with spiv.JSContext(Global()) as ctxt:
+    ctxt.eval("child")
+
+with spiv.JSIsolate(), spiv.JSContext() as ctxt:
+    for i in range(5):
+        ctxt.locals.func = lambda: 1
+        ctxt.eval("func()")
+
+    ctxt.locals.obj = Global()
+    ctxt.eval("obj.child")
+"""
+        subprocess.run([sys.executable, "-c", code], check=True, timeout=60)

@@ -970,6 +970,20 @@ v8::Handle<v8::ObjectTemplate> CPythonObject::CreateObjectTemplate(v8::Isolate* 
     return handle_scope.Escape(clazz);
 }
 
+// Templates belong to the isolate that created them, so cache one per isolate
+v8::Local<v8::ObjectTemplate> CPythonObject::GetObjectTemplate(v8::Isolate* isolate) {
+    constexpr uint32_t slot = 0;
+
+    auto* cached = static_cast<v8::Eternal<v8::ObjectTemplate>*>(isolate->GetData(slot));
+
+    if (cached == nullptr) {
+        cached = new v8::Eternal<v8::ObjectTemplate>(isolate, CreateObjectTemplate(isolate));
+        isolate->SetData(slot, cached);
+    }
+
+    return cached->Get(isolate);
+}
+
 bool CPythonObject::IsWrapped(v8::Handle<v8::Object> obj) {
     return obj->InternalFieldCount() == 1;
 }
@@ -1069,12 +1083,8 @@ v8::Handle<v8::Value> CPythonObject::WrapInternal(py::object obj) {
         }
 
 #ifdef SUPPORT_TRACE_LIFECYCLE
-        static v8::Persistent<v8::ObjectTemplate> s_template(isolate,
-                                                             CreateObjectTemplate(isolate));
-
         v8::MaybeLocal<v8::Object> instance =
-            v8::Local<v8::ObjectTemplate>::New(isolate, s_template)
-                ->NewInstance(isolate->GetCurrentContext());
+            GetObjectTemplate(isolate)->NewInstance(isolate->GetCurrentContext());
 
         if (!instance.IsEmpty()) {
             py::object* object = new py::object(obj);
@@ -1171,12 +1181,8 @@ v8::Handle<v8::Value> CPythonObject::WrapInternal(py::object obj) {
         }
 #endif
     } else {
-        static v8::Persistent<v8::ObjectTemplate> s_template(isolate,
-                                                             CreateObjectTemplate(isolate));
-
         v8::MaybeLocal<v8::Object> instance =
-            v8::Local<v8::ObjectTemplate>::New(isolate, s_template)
-                ->NewInstance(isolate->GetCurrentContext());
+            GetObjectTemplate(isolate)->NewInstance(isolate->GetCurrentContext());
 
         if (!instance.IsEmpty()) {
             py::object* object = new py::object(obj);

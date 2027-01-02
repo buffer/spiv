@@ -19,7 +19,7 @@ struct PendingRejection {
 std::mutex g_rejections_mutex;
 std::map<v8::Isolate*, std::vector<PendingRejection>> g_rejections;
 
-}  // namespace
+} // namespace
 
 void CIsolate::PromiseRejectCallback(v8::PromiseRejectMessage message) {
     v8::Isolate* isolate = v8::Isolate::GetCurrent();
@@ -28,36 +28,36 @@ void CIsolate::PromiseRejectCallback(v8::PromiseRejectMessage message) {
     std::lock_guard<std::mutex> lock(g_rejections_mutex);
 
     switch (message.GetEvent()) {
-        case v8::kPromiseRejectWithNoHandler: {
-            v8::Local<v8::Value> reason = message.GetValue();
+    case v8::kPromiseRejectWithNoHandler: {
+        v8::Local<v8::Value> reason = message.GetValue();
 
-            if (reason.IsEmpty()) {
-                reason = v8::Undefined(isolate);
-            }
+        if (reason.IsEmpty()) {
+            reason = v8::Undefined(isolate);
+        }
 
-            g_rejections[isolate].push_back(PendingRejection{
-                v8::Global<v8::Promise>(isolate, promise), v8::Global<v8::Value>(isolate, reason)});
+        g_rejections[isolate].push_back(PendingRejection{v8::Global<v8::Promise>(isolate, promise),
+                                                         v8::Global<v8::Value>(isolate, reason)});
+        break;
+    }
+
+    case v8::kPromiseHandlerAddedAfterReject: {
+        auto it = g_rejections.find(isolate);
+        if (it == g_rejections.end()) {
             break;
         }
 
-        case v8::kPromiseHandlerAddedAfterReject: {
-            auto it = g_rejections.find(isolate);
-            if (it == g_rejections.end()) {
+        auto& pending = it->second;
+        for (auto p = pending.begin(); p != pending.end(); ++p) {
+            if (p->promise.Get(isolate) == promise) {
+                pending.erase(p);
                 break;
             }
-
-            auto& pending = it->second;
-            for (auto p = pending.begin(); p != pending.end(); ++p) {
-                if (p->promise.Get(isolate) == promise) {
-                    pending.erase(p);
-                    break;
-                }
-            }
-            break;
         }
+        break;
+    }
 
-        default:
-            break;
+    default:
+        break;
     }
 }
 
